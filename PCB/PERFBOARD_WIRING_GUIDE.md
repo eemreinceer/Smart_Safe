@@ -1,0 +1,155 @@
+# SmartSafe Delikli Plaket Bağlantı ve Bring-up Rehberi
+
+Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R3` içindir. Modül
+klonlarında pin sırası değişebileceği için lehimden önce fiziksel modül üzerindeki
+silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
+
+## 1. Montaj ilkeleri
+
+- ESP32-CAM, RC522, DFPlayer Mini ve LM2596 modüllerini doğrudan lehimlemek
+  yerine uygun female header/soket kullan.
+- Solenoid akım yolunu breadboard veya ince lehim köprülerinden geçirme.
+  `+12V`, `SOL_12V`, `SOL_LOW` ve solenoid GND dönüşünde kısa, en az
+  `0.5 mm²` kablo kullan.
+- Logic GND ile solenoid GND ortaktır; solenoid dönüşünü ESP32-CAM altından
+  dolaştırma. Dönüşü doğrudan güç girişindeki star-ground noktasına götür.
+- D1 flyback diyodunu J9 solenoid terminaline fiziksel olarak yakın yerleştir.
+- Elektrolitik kapasitörlerin `+` ve `-` uçlarını enerji vermeden önce iki kez
+  kontrol et.
+
+## 2. Güç girişi ve koruma
+
+| Bağlantı | Açıklama |
+|---|---|
+| 12 V adaptör `+` → J1 pin 1 (`VIN_12V`) | Pozitif giriş |
+| 12 V adaptör `-` → J1 pin 2 (`GND`) | Ana star-ground noktası |
+| J1 pin 1 → F1 2 A slow-blow → `VIN_FUSED` | Ana giriş sigortası |
+| `VIN_FUSED` → D2 anode | D2'nin bandsız ucu |
+| D2 cathode/band → `+12V` | Bandlı uç korunan devre tarafına bakar |
+| `+12V` → LM2596 `IN+` | Buck giriş pozitifi |
+| GND → LM2596 `IN-` | Buck giriş negatifi |
+| LM2596 `OUT+` → `+5V` | Önce yüksüzken 5.00 V'a ayarlanır |
+| LM2596 `OUT-` → GND | Ortak GND |
+
+D2, 1N5822 reverse-polarity koruma diyodudur. Ters adaptör bağlantısında akımı
+keser. Seri diyot nedeniyle korunan 12 V hattında birkaç yüz millivolt gerilim
+düşümü normaldir.
+
+### Güç kapasitörleri
+
+| Komponent | Bağlantı |
+|---|---|
+| C1 470 µF / 25 V | `+` → +12V, `-` → GND |
+| C2 100 nF | +12V ↔ GND |
+| C3 470 µF / 10 V | `+` → +5V, `-` → GND |
+| C4 100 nF | +5V ↔ GND |
+
+## 3. ESP32-CAM ve RC522
+
+### ESP32-CAM besleme
+
+| ESP32-CAM pini | Bağlantı |
+|---|---|
+| `5V` | LM2596 +5V |
+| `GND` pinleri | GND |
+| `3V3` | RC522 3.3 V besleme hattı |
+
+### RC522 SPI bağlantısı
+
+| ESP32-CAM pini | RC522 pini |
+|---|---|
+| GPIO13 | MOSI |
+| GPIO4 | MISO |
+| GPIO14 | SCK |
+| GPIO15 | SDA / SS |
+| 3V3 | 3.3V |
+| 3V3 | RST |
+| GND | GND |
+| Bağlantı yok | IRQ |
+
+RC522 kesinlikle 5 V ile beslenmez. C5 10 µF ve C6 100 nF kapasitörlerini
+RC522 header'ına yakın yerleştir. SPI kablolarını kısa tut.
+
+## 4. DFPlayer Mini ve hoparlör
+
+| Kaynak | Hedef |
+|---|---|
+| ESP32-CAM GPIO12 → R3 1 kΩ | DFPlayer `RX` |
+| +5V | DFPlayer `VCC` |
+| GND | DFPlayer iki `GND` pini |
+| DFPlayer `SPK1` | Hoparlör terminali J8 pin 1 |
+| DFPlayer `SPK2` | Hoparlör terminali J8 pin 2 |
+
+`SPK1` ve `SPK2` diferansiyel çıkıştır; hoparlörün hiçbir ucunu GND'ye bağlama.
+DFPlayer `TX` bu tasarımda kullanılmıyor. C7 470 µF ve C8 100 nF kapasitörlerini
+DFPlayer besleme pinlerine yakın yerleştir.
+
+## 5. Solenoid sürücüsü
+
+| Bağlantı | Açıklama |
+|---|---|
+| +12V → F2 1 A slow-blow → J9 pin 1 | Solenoid pozitif ucu (`SOL_12V`) |
+| J9 pin 2 → Q1 Drain | Solenoid negatif anahtarlama ucu (`SOL_LOW`) |
+| Q1 Source → GND | Doğrudan star-ground dönüşü |
+| ESP32-CAM GPIO2 → R1 220 Ω → Q1 Gate | Solenoid kontrol sinyali |
+| Q1 Gate → R2 10 kΩ → GND | Açılışta MOSFET kapalı kalır |
+| D1 cathode/band → J9 pin 1 | Flyback diyodu bandlı uç |
+| D1 anode → J9 pin 2 | Flyback diyodu bandsız uç |
+
+IRLZ44N düz yazılı yüzü sana bakarken bacaklar soldan sağa
+`Gate - Drain - Source` şeklindedir. Tab metal kısmı da Drain'e bağlıdır.
+
+16 Ω solenoidin ideal 12 V akımı `I = 12 / 16 = 0.75 A`, gücü yaklaşık
+`P = 12 × 0.75 = 9 W` olur. D2 üzerindeki gerilim düşümü nedeniyle gerçek akım
+biraz daha düşük olabilir.
+
+## 6. USB-UART programlama
+
+| USB-UART | J4 / ESP32-CAM |
+|---|---|
+| GND | J4 pin 2 / GND |
+| TX, 3.3 V logic | J4 pin 4 / ESP32 GPIO3 `U0R` |
+| RX, 3.3 V logic | J4 pin 3 / ESP32 GPIO1 `U0T` |
+| 5V power | J4 pin 1 `PROG_5V` |
+| GPIO0 → GND | Yalnız firmware yükleme sırasında |
+
+JP1 kullanım kuralı:
+
+- 12 V adaptör bağlıysa JP1 **açık** kalır.
+- ESP32-CAM yalnız USB-UART 5 V çıkışından beslenecekse 12 V adaptör çıkarılır
+  ve JP1 **kapatılır**.
+- İki 5 V kaynağı aynı anda bağlanmaz.
+- USB-UART TX/RX logic seviyesi 3.3 V olmalıdır.
+
+## 7. İlk enerji verme sırası
+
+1. Tüm modülleri soketlerinden çıkar, adaptörü ayır.
+2. Görsel olarak lehim köprüsü, ters diyot ve ters elektrolitik kontrolü yap.
+3. Multimetre continuity/ohm modunda +12V-GND ve +5V-GND arasında kısa devre
+   olmadığını doğrula. Kapasitörler nedeniyle ilk anda değişen değer görülebilir.
+4. Yalnız J1, F1, D2 ve LM2596 bağlıyken enerji ver.
+5. TP1'de korunan +12 V'u, TP2'de +5 V'u ölç. LM2596'yı tam 5.00 V'a ayarla.
+6. Gücü kes; ESP32-CAM'i tak. Yeniden enerji ver ve boot logunu doğrula.
+7. Gücü kes; RC522'yi tak ve kart okuma testini yap.
+8. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
+9. Solenoid bağlı değilken GPIO2 komutuyla TP5 Gate ve TP6 Drain davranışını
+   ölç.
+10. Solenoidi en son bağla. İlk testleri kısa süreli yap; akım, Q1 `VDS`, +5 V
+    sag ve MOSFET sıcaklığını kaydet.
+
+## 8. Kabul ölçümleri
+
+| Ölçüm | Beklenen / kabul kriteri | Sonuç |
+|---|---|---|
+| TP1 korunan 12 V | Adaptörden D2 forward drop kadar düşük | |
+| TP2 +5 V, yüksüz | 5.00 V | |
+| TP2 +5 V, kamera + DFPlayer aktif | Tercihen 4.75 V altına düşmemeli | |
+| TP3 +3.3 V | Yaklaşık 3.3 V; reset/brownout olmamalı | |
+| Solenoid akımı | Yaklaşık 0.7-0.75 A | |
+| Q1 VDS, solenoid açık | Tercihen 0.2 V altında | |
+| Q1 sıcaklığı | Tekrarlı testte anormal yükselme olmamalı | |
+| Cold boot | Tüm modüller bağlıyken her açılışta başarılı | |
+
+Fiziksel kilit konum sensörü bulunmadığı için yazılımdaki kilit durumu yalnızca
+verilen komutu ifade eder; mekanik kilidin gerçekten hareket ettiğini ayrıca
+gözlemle.

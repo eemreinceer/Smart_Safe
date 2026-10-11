@@ -2,14 +2,14 @@
 	(version 20250114)
 	(generator "eeschema")
 	(generator_version "9.0")
-	(uuid "a8ecdfd1-a72b-4504-9ef2-95e633306a7e")
+	(uuid "84ea3271-095c-44fe-82bd-dac65632dee8")
 	(paper "A3")
 	(title_block
 		(title "SmartSafe - RFID Tabanli Kasa Kontrol Sistemi")
 		(date "2026-10-11")
-		(rev "SCH-R2")
+		(rev "SCH-R3")
 		(company "Bitirme Projesi")
-		(comment 1 "12 V / 2 A giris, LM2596 ile 5 V logic hatti")
+		(comment 1 "12 V / 2 A giris, sigorta + ters polarite korumasi")
 		(comment 2 "Solenoid: 16 ohm, nominal 0.75 A, 9 W")
 		(comment 3 "RFID-only; remote unlock ve parmak izi yok")
 	)
@@ -307,6 +307,173 @@
 					(at 0 -3.81 90)
 					(length 1.27)
 					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Diode:1N5822"
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "1N5822"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Diode_THT:D_DO-201AD_P15.24mm_Horizontal"
+				(at 0 -4.445 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "http://www.vishay.com/docs/88526/1n5820.pdf"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "40V 3A Schottky Barrier Rectifier Diode, DO-201AD"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode Schottky"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "D*DO?201AD*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(embedded_fonts no)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(symbol "1N5822_0_1"
+				(polyline
+					(pts
+						(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "1N5822_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1449,6 +1616,172 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Jumper:Jumper_2_Open"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "JP"
+				(at 0 2.794 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Jumper_2_Open"
+				(at 0 -2.286 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Jumper, 2-pole, open"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "Jumper SPST"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Jumper* TestPoint*2Pads* TestPoint*Bridge*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Jumper_2_Open_0_0"
+				(circle
+					(center -2.032 0)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.032 0)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Jumper_2_Open_0_1"
+				(arc
+					(start -1.524 1.27)
+					(mid 0 1.778)
+					(end 1.524 1.27)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Jumper_2_Open_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R"
 			(pin_numbers
 				(hide yes)
@@ -1572,173 +1905,6 @@
 					(at 0 -3.81 90)
 					(length 1.27)
 					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Diode:1N5822"
-			(property "Reference" "D"
-				(at 0 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "1N5822"
-				(at 0 -2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" "Diode_THT:D_DO-201AD_P15.24mm_Horizontal"
-				(at 0 -4.445 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "http://www.vishay.com/docs/88526/1n5820.pdf"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "40V 3A Schottky Barrier Rectifier Diode, DO-201AD"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "diode Schottky"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "D*DO?201AD*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(embedded_fonts no)
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(symbol "1N5822_0_1"
-				(polyline
-					(pts
-						(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 0) (xy -1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "1N5822_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 3.81 0 180)
-					(length 2.54)
-					(name "A"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2190,7 +2356,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "9e6de15e-4958-4c20-b319-1878c6358fe5")
+		(uuid "5c192fe8-52d4-49de-970d-d02c651015f9")
 		(property "Reference" "J1"
 			(at 30.48 45.72 0.0000)
 			(effects
@@ -2219,14 +2385,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "31617fe7-d304-4900-bbca-324dfe71f687")
+			(uuid "765607f0-3b89-46b0-92b2-93a52c304048")
 		)
 		(pin "2"
-			(uuid "a7624038-d60d-4159-a09e-e5aaa284c248")
+			(uuid "53bcceb1-9ef4-4513-9831-5ba602100c4f")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J1")
 					(unit 1)
 				)
@@ -2235,16 +2401,16 @@
 	)
 	(symbol
 		(lib_id "Device:Fuse")
-		(at 55.88 38.1 90)
+		(at 50.8 38.1 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "98f00f11-000d-4298-b75b-002229972a78")
+		(uuid "575ba9ca-db17-42d1-98f4-4a36fbd67a47")
 		(property "Reference" "F1"
-			(at 55.88 40.132 180)
+			(at 50.8 40.132 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2253,7 +2419,7 @@
 			)
 		)
 		(property "Value" "2A_SLOW"
-			(at 55.88 36.195 180)
+			(at 50.8 36.195 180)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2262,14 +2428,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "92df7f4a-e9cb-4e3b-94a2-bac716d3650f")
+			(uuid "c9413866-69d7-47a8-ad21-04cc70f2eb2f")
 		)
 		(pin "2"
-			(uuid "a5514512-0d25-48b5-ae25-169c09b43474")
+			(uuid "281de965-9c7b-432c-b09c-0a29e971bd93")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "F1")
 					(unit 1)
 				)
@@ -2277,17 +2443,69 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x04")
-		(at 91.44 45.72 0)
+		(lib_id "Diode:1N5822")
+		(at 78.74 38.1 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "7d2df85a-d3f5-4fcf-a130-2e4ba737e9f9")
+		(uuid "0df1f599-57d7-47f8-9fdf-18903e27e877")
+		(property "Reference" "D2"
+			(at 78.74 40.64 0.0000)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1N5822_REV_PROTECT"
+			(at 78.74 35.56 0.0000)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Diode_THT:D_DO-201AD_P15.24mm_Horizontal"
+			(at 78.74 33.655 0.0000)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "dd23fca0-e696-48f7-a94a-afef9c6953aa")
+		)
+		(pin "2"
+			(uuid "a336fcb8-3221-4d0c-bbbf-de4a49d9cc89")
+		)
+		(instances
+			(project "SmartSafe RFID Kasa Kontrol Sistemi"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
+					(reference "D2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x04")
+		(at 111.76 45.72 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "02339da1-9dc2-4c1b-8870-4031291666c1")
 		(property "Reference" "U1"
-			(at 91.44 50.8 0.0000)
+			(at 111.76 50.8 0.0000)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2296,7 +2514,7 @@
 			)
 		)
 		(property "Value" "LM2596_BUCK_MODULE"
-			(at 91.44 38.1 0.0000)
+			(at 111.76 38.1 0.0000)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2305,20 +2523,20 @@
 			)
 		)
 		(pin "1"
-			(uuid "dcecc7ac-c966-4a78-9338-265f7238287b")
+			(uuid "2e8ac49d-e929-4fe0-85a3-3ccefa02f590")
 		)
 		(pin "2"
-			(uuid "7d6c79a7-bf35-4147-8789-5d30ddfcffe1")
+			(uuid "d2e7c6a4-1e36-4395-8a04-2aa97001648a")
 		)
 		(pin "3"
-			(uuid "9b86ce7c-f48f-4c0e-b76e-1d2acf686fab")
+			(uuid "22e766a8-930a-41d5-9845-fe50161372be")
 		)
 		(pin "4"
-			(uuid "782b9b44-30b3-44f0-8846-49ef2c3cf490")
+			(uuid "b43508a2-05cb-40d9-b52f-409bc5065c5c")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "U1")
 					(unit 1)
 				)
@@ -2334,7 +2552,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "463c954d-7a8c-4e26-9691-01491a8878a3")
+		(uuid "f012f8de-22a6-4a9d-bf16-b5debee48ea7")
 		(property "Reference" "C1"
 			(at 41.275 73.66 0.0000)
 			(effects
@@ -2363,14 +2581,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "5e17459c-3372-4920-9cfd-0865c138a64e")
+			(uuid "9a4b977c-d4ab-44eb-a626-dde8f73a529c")
 		)
 		(pin "2"
-			(uuid "2e9b6f6f-dcee-4fb8-b62d-a0dd621ce736")
+			(uuid "20f5cf4f-9f1e-47d9-85bf-351e6053b5b0")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C1")
 					(unit 1)
 				)
@@ -2386,7 +2604,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "32bac417-0cc3-4d90-8b91-fa105018cae6")
+		(uuid "7a370ced-fa20-4c87-902f-f1af2298a714")
 		(property "Reference" "C2"
 			(at 61.595 73.66 0.0000)
 			(effects
@@ -2415,14 +2633,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "89f7bb80-3d99-4a05-8e03-1910191777cc")
+			(uuid "9cc450b1-3277-415f-93b7-922c5dc2b34c")
 		)
 		(pin "2"
-			(uuid "52f16400-2ff4-4c19-a89b-5eb7941e41b7")
+			(uuid "b162b2a5-c1ef-4561-97b6-8d426002f609")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C2")
 					(unit 1)
 				)
@@ -2438,7 +2656,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "bef7358e-c978-48e8-bbfe-5ca13e09b87c")
+		(uuid "4096c3c3-819e-4ee4-9867-854e6801c50a")
 		(property "Reference" "C3"
 			(at 81.915 73.66 0.0000)
 			(effects
@@ -2467,14 +2685,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "3106071d-5352-4a8e-9e85-6ac60c78727f")
+			(uuid "dbeb8ca4-0e57-4b57-88ef-70e41ae04d94")
 		)
 		(pin "2"
-			(uuid "bcdd648a-ae32-49ab-8813-e19cfe46fc04")
+			(uuid "fd5113e3-9c90-477b-a6a1-9bac177cc966")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C3")
 					(unit 1)
 				)
@@ -2490,7 +2708,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "df0ba68d-158b-4e33-83d5-74c8dcc8cb52")
+		(uuid "f2280472-63b2-4427-8b39-9f45dbf955c0")
 		(property "Reference" "C4"
 			(at 102.235 73.66 0.0000)
 			(effects
@@ -2519,14 +2737,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "701b7ff7-284c-4ccc-b592-869b08cba08a")
+			(uuid "b10b491c-62c9-400e-9a89-46a05a255ab0")
 		)
 		(pin "2"
-			(uuid "14ad96c6-77db-4ee0-8831-bc37a20e7d79")
+			(uuid "be0eef40-e042-4adb-b6ba-d011fbc60b97")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C4")
 					(unit 1)
 				)
@@ -2542,7 +2760,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "3d793ff5-050e-4172-a9de-6d1091f6f2cf")
+		(uuid "624a2be2-ed43-4512-a1c0-5d4ea670783b")
 		(property "Reference" "J2"
 			(at 152.4 58.42 0.0000)
 			(effects
@@ -2571,32 +2789,32 @@
 			)
 		)
 		(pin "1"
-			(uuid "1f74fecb-5915-46b2-9b1c-30b320c9ee9b")
+			(uuid "5e84bbb6-825c-43be-b12b-f820de4112a5")
 		)
 		(pin "2"
-			(uuid "58894eb3-f6d2-4d7d-ad25-739cd61c1eaf")
+			(uuid "f6db5ec2-9119-4c10-8898-76751364f0f1")
 		)
 		(pin "3"
-			(uuid "ee7c0c00-4ea6-49d2-a82c-7312715fe45b")
+			(uuid "4f978a35-7b18-43f6-bec8-932b71d5ea6d")
 		)
 		(pin "4"
-			(uuid "ed7cc9c9-2917-43c6-ad31-0423be4b7766")
+			(uuid "1a6e0e71-070f-4353-8733-8b90a92a2b64")
 		)
 		(pin "5"
-			(uuid "6f9a8d49-4e63-4eb6-9a8b-c00724ee550b")
+			(uuid "1a074194-778b-4484-a4b7-08ca3f633637")
 		)
 		(pin "6"
-			(uuid "ed1ae0a5-1338-4a60-8ebe-7d1ce0803746")
+			(uuid "b65e3b98-c2fc-4b3b-a105-323e1a4b12eb")
 		)
 		(pin "7"
-			(uuid "1b55046b-c575-4bea-872a-43370ce5fa71")
+			(uuid "55e11c18-a096-4ad1-9324-7f76411d759d")
 		)
 		(pin "8"
-			(uuid "dcd19253-bac5-420f-9f6b-5394226e8bdf")
+			(uuid "ed41b983-ee3d-4c32-84ad-9cbf88e56643")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J2")
 					(unit 1)
 				)
@@ -2612,7 +2830,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "af749436-07fe-4136-a759-a84f3dbb8d2a")
+		(uuid "fab0fb78-7ca8-4e6a-bed6-2d035d5be33a")
 		(property "Reference" "J3"
 			(at 218.44 58.42 0.0000)
 			(effects
@@ -2641,32 +2859,32 @@
 			)
 		)
 		(pin "1"
-			(uuid "bc3d46c2-ba22-4ae9-bde8-b33ea7e65e62")
+			(uuid "a4d8c12c-9155-4e8b-9489-df6dc898a517")
 		)
 		(pin "2"
-			(uuid "d82911bb-2586-4f1c-9d43-785cab7421cc")
+			(uuid "4ab79e11-1310-4d2e-ae32-81b7e975226a")
 		)
 		(pin "3"
-			(uuid "b6cd3bb8-647d-471d-943d-6bbe9ebec9c2")
+			(uuid "213e3bef-e537-488d-8371-4f88dc93839f")
 		)
 		(pin "4"
-			(uuid "4983c1b6-4e29-4a96-82b9-65ea88e1cf5a")
+			(uuid "c95dcbba-aebf-4ce5-9ee4-5b8972e5a26c")
 		)
 		(pin "5"
-			(uuid "5f4166a8-f9cd-4bc6-9899-7d464996c5c0")
+			(uuid "f74725e4-9cda-44f7-b637-75f5b8e95033")
 		)
 		(pin "6"
-			(uuid "516130d4-2a18-43a0-8ab7-654f254ba04e")
+			(uuid "cfdcf877-b173-4a15-bfea-9e6c5ab313a3")
 		)
 		(pin "7"
-			(uuid "dfeaada5-2d8e-42b4-9143-0fa326e305f5")
+			(uuid "48b044d2-174a-4fd8-a53e-d2986d015a95")
 		)
 		(pin "8"
-			(uuid "b26ca149-454b-4f35-8b6c-cf171360bbb2")
+			(uuid "90c56285-2eb9-4cfe-8b8b-c3a7669f71a7")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J3")
 					(unit 1)
 				)
@@ -2682,7 +2900,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "3892d0b2-f4c9-4996-8366-4e42e2d2cbda")
+		(uuid "ce43217a-c958-4111-b66e-8c700cc44a8b")
 		(property "Reference" "J4"
 			(at 182.88 86.36 0.0000)
 			(effects
@@ -2711,24 +2929,76 @@
 			)
 		)
 		(pin "1"
-			(uuid "ffc618de-295f-40d1-b3a1-dc186c7021fc")
+			(uuid "b41e5195-905f-432d-8a55-84a5dbfc456c")
 		)
 		(pin "2"
-			(uuid "13bf4622-160c-452d-a3de-6c1ce273bf24")
+			(uuid "dc22b2b6-7513-40ba-9ba3-f5abb7c8bc40")
 		)
 		(pin "3"
-			(uuid "891ea042-1855-4e66-9cea-40b0e609e0fd")
+			(uuid "c340a616-94a3-4cea-b2a2-b58c39c34425")
 		)
 		(pin "4"
-			(uuid "965ab9c7-530d-413a-9a65-a5ad198e1ee1")
+			(uuid "bbbd9d5f-8b85-4028-94bd-fef5725ffaa2")
 		)
 		(pin "5"
-			(uuid "73458a07-2d9f-4594-8599-a953841ad6ef")
+			(uuid "3a70bc62-004c-4fd5-8dba-09e4e5e9d1d9")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Jumper:Jumper_2_Open")
+		(at 147.32 78.74 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced no)
+		(uuid "c347b552-12b7-4827-8f1c-aed73aa05103")
+		(property "Reference" "JP1"
+			(at 144.526 78.74 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PROG_PWR"
+			(at 149.606 78.74 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 147.32 78.74 0.0000)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "829cbaa3-90f2-40cc-809c-667768af01c9")
+		)
+		(pin "2"
+			(uuid "2f2aedc3-ae2a-4d79-9e1b-49c21eae30d7")
+		)
+		(instances
+			(project "SmartSafe RFID Kasa Kontrol Sistemi"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
+					(reference "JP1")
 					(unit 1)
 				)
 			)
@@ -2743,7 +3013,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "e5b7fc4d-3195-4a63-922e-dedab6fa3cab")
+		(uuid "8b2589d5-c047-4fe3-93a3-8dbe3c8aa5e7")
 		(property "Reference" "J5"
 			(at 312.42 58.42 0.0000)
 			(effects
@@ -2772,32 +3042,32 @@
 			)
 		)
 		(pin "1"
-			(uuid "3214146c-50cc-42fe-aa65-f24d85902ef6")
+			(uuid "85a0dbc1-159d-419b-98a2-4891d76f17c2")
 		)
 		(pin "2"
-			(uuid "e468b7ac-30b4-4b96-810a-91fdd91eceb1")
+			(uuid "18fe7c72-9e9e-4229-806b-03481addf0c1")
 		)
 		(pin "3"
-			(uuid "3d3f21d8-2458-4894-a34f-78c800994fdf")
+			(uuid "bc8f5e79-bdb3-4abd-b1b5-a7d5f55f9eb9")
 		)
 		(pin "4"
-			(uuid "689ff025-fbaf-43d9-8ac7-c8942ef9421b")
+			(uuid "c26ceafc-9fc8-4016-a61c-49c619c67ba7")
 		)
 		(pin "5"
-			(uuid "a76e9cdb-2448-4503-bcbb-85286a20579a")
+			(uuid "07e44b55-3c03-4a68-ab8e-a1dfd111872d")
 		)
 		(pin "6"
-			(uuid "dbb18b3d-05fb-4116-8233-6f9891e1ff2e")
+			(uuid "445265a8-4d78-4051-b926-0f49f2fe61c8")
 		)
 		(pin "7"
-			(uuid "9c87f779-d578-45c9-802a-393475934a84")
+			(uuid "617206ba-56b8-4985-91a4-0e108afe32cf")
 		)
 		(pin "8"
-			(uuid "3f5434a9-51ea-4be0-ac89-2c2c91bd142d")
+			(uuid "68342e1a-4ede-4e77-9f7c-dd707313dc6e")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J5")
 					(unit 1)
 				)
@@ -2813,7 +3083,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "a4d405c3-3a8e-48f2-bb86-cec2c8f03a92")
+		(uuid "c95e05b5-625b-455c-b198-bed55cb5924d")
 		(property "Reference" "C5"
 			(at 338.455 73.66 0.0000)
 			(effects
@@ -2842,14 +3112,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "60410bea-5e30-46f7-9c8d-2573c96d3fd2")
+			(uuid "60155a0c-8216-417d-bd09-4310f71cf56e")
 		)
 		(pin "2"
-			(uuid "1d29c1f2-7d41-4166-8afb-b3c185f2e411")
+			(uuid "67f532c9-1c14-4381-9579-fb278bf3f3e5")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C5")
 					(unit 1)
 				)
@@ -2865,7 +3135,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "7e7aafa6-efb8-4c06-a079-cf0252c6da72")
+		(uuid "dbad6dbb-39a0-40b8-9cc0-dfbf7b7f844f")
 		(property "Reference" "C6"
 			(at 358.775 73.66 0.0000)
 			(effects
@@ -2894,14 +3164,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "ff02d392-a597-418b-8fe3-2be180a0e117")
+			(uuid "13c1a71a-2981-4a33-96aa-200518f21508")
 		)
 		(pin "2"
-			(uuid "0f437b46-3b53-4331-a936-2ea41562172b")
+			(uuid "3fb1cc0b-5c58-4f22-8eb1-1ff22e9729d4")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C6")
 					(unit 1)
 				)
@@ -2917,7 +3187,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "97bcd911-a7e2-47be-ba45-d6c7e6e267aa")
+		(uuid "525afe40-54a9-4405-a3b4-c2ff5f1b07ef")
 		(property "Reference" "J6"
 			(at 304.8 124.46 0.0000)
 			(effects
@@ -2946,32 +3216,32 @@
 			)
 		)
 		(pin "1"
-			(uuid "8f48dce6-de20-4883-aa14-a898a60b7ffa")
+			(uuid "96a7ac76-c703-4a55-ac63-d2ad1a16b344")
 		)
 		(pin "2"
-			(uuid "5c214b90-67ae-4b61-ba65-73e92b8ab24b")
+			(uuid "63ae7b70-f476-4feb-b849-539527552c19")
 		)
 		(pin "3"
-			(uuid "20798fbf-c70f-4a6e-abbf-ed7cb2619666")
+			(uuid "9d7f1c73-38cc-43f1-a9cf-3b84b9390a3e")
 		)
 		(pin "4"
-			(uuid "3c257b01-8692-4df7-8cf5-5ce5eb8189db")
+			(uuid "4f6ae763-7553-49fd-ab11-6fe0c03713fd")
 		)
 		(pin "5"
-			(uuid "a0c37a83-c4f6-4424-be7c-90cd94c8e7e3")
+			(uuid "bbe50047-955d-494f-ae06-6a58ca87ac00")
 		)
 		(pin "6"
-			(uuid "8116ed53-43ac-40da-82e2-c8ddf7a2bc71")
+			(uuid "4b37db0b-2306-4317-bd93-6587e80f74d6")
 		)
 		(pin "7"
-			(uuid "1f2b3f61-2ab5-461b-8843-70e12c06832b")
+			(uuid "a4266419-0dd8-46f5-978e-db9a1558dda4")
 		)
 		(pin "8"
-			(uuid "8cfeb275-f6e8-427c-bd3c-366d33560246")
+			(uuid "ba1e0634-8e50-4b3b-9b73-84ec86b1e01e")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J6")
 					(unit 1)
 				)
@@ -2987,7 +3257,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "062651c8-226d-452d-80e4-f22deff1f9e8")
+		(uuid "3684c10a-4ff4-43ef-9809-192b3762c498")
 		(property "Reference" "J7"
 			(at 353.06 124.46 0.0000)
 			(effects
@@ -3016,32 +3286,32 @@
 			)
 		)
 		(pin "1"
-			(uuid "0d50b87d-c75d-45dd-82a0-785c7f7b27d5")
+			(uuid "24bd344a-aa81-4066-810b-9444b6ee3644")
 		)
 		(pin "2"
-			(uuid "608f77d8-9c22-4f96-a1aa-bfb67a32e983")
+			(uuid "fb36ecf6-ba1d-4a02-a8ff-b30ed960aa2e")
 		)
 		(pin "3"
-			(uuid "a5bfc566-a803-4c57-b0db-2501f4d5f892")
+			(uuid "56979fa8-1238-464c-adc5-43ee4b669362")
 		)
 		(pin "4"
-			(uuid "8c251ff5-eafb-4687-bde2-ab91dba05017")
+			(uuid "e5720d2e-d35b-40ca-b307-8f393d860117")
 		)
 		(pin "5"
-			(uuid "90ed87ae-d918-4406-b1f1-7f5ca423aa0b")
+			(uuid "5288ca60-8832-4514-a142-f15dd151fc90")
 		)
 		(pin "6"
-			(uuid "d73a534e-94be-4ea5-ba8e-8c81bbda864c")
+			(uuid "ef4c9aae-454f-435c-8101-336d698ffbd8")
 		)
 		(pin "7"
-			(uuid "51e4d861-011d-4e47-b02c-ddbf048dde19")
+			(uuid "db2df18b-8633-4607-a374-5c6df0c6c7bb")
 		)
 		(pin "8"
-			(uuid "3a92ea71-7bfa-406a-bd9b-e9c15d541aae")
+			(uuid "fbbef234-60c5-4bf0-9af9-f3e4d32a210f")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J7")
 					(unit 1)
 				)
@@ -3057,7 +3327,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "83df1f20-7af3-4efd-bd6c-66e528ecb550")
+		(uuid "4762a9d5-ec94-487f-93cb-0cb84c844459")
 		(property "Reference" "R3"
 			(at 271.78 116.332 180)
 			(effects
@@ -3086,14 +3356,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "f75424dd-1dd2-4f39-ac83-8a05e6f66f95")
+			(uuid "689e8be8-f790-44b5-b348-ed760d2f23ee")
 		)
 		(pin "2"
-			(uuid "e6caa98a-3abe-4263-bf2a-8cac5cab5850")
+			(uuid "ad5c409e-cf22-4f69-8566-ddc34a56738a")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "R3")
 					(unit 1)
 				)
@@ -3109,7 +3379,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "4a8241dd-256b-4ed2-8910-747709f8658a")
+		(uuid "aafaf5b2-7192-401a-8e96-3e0a67f3a1a3")
 		(property "Reference" "C7"
 			(at 379.095 111.76 0.0000)
 			(effects
@@ -3138,14 +3408,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "a744e730-a5eb-4c41-90af-19886c5c2806")
+			(uuid "ad517e0e-c1c5-4173-86e8-fc050a3e484b")
 		)
 		(pin "2"
-			(uuid "bb56ffd6-45fb-48fe-a458-1d433d04fa84")
+			(uuid "07a2aeaf-84ee-4a48-9115-30f419856815")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C7")
 					(unit 1)
 				)
@@ -3161,7 +3431,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "1de43ee0-2ec9-4248-be6c-1b947b2bfb5f")
+		(uuid "88133a0d-4e8e-4f61-8298-4831d8507ddc")
 		(property "Reference" "C8"
 			(at 399.415 111.76 0.0000)
 			(effects
@@ -3190,14 +3460,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "eab80aab-1251-4b02-ac87-9ce86ac525cb")
+			(uuid "def97df8-9275-4700-8f67-05e3e670a0eb")
 		)
 		(pin "2"
-			(uuid "95773309-db3a-4978-8d51-347f6c74819f")
+			(uuid "01e37e2d-a871-49bc-b7a3-ab278db69307")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "C8")
 					(unit 1)
 				)
@@ -3213,7 +3483,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "57dda42d-ae6d-409a-beef-ae10aab5b914")
+		(uuid "7c708a95-944d-4070-a84f-ecab668593c0")
 		(property "Reference" "J8"
 			(at 393.7 137.16 0.0000)
 			(effects
@@ -3242,14 +3512,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "fc7328d1-e1b6-4c3e-96e4-a4983eb0043d")
+			(uuid "4e9dd92c-f826-4967-90c7-1ff0ca8ddf11")
 		)
 		(pin "2"
-			(uuid "97ede26c-60b2-4f5d-b8e4-0742900a718c")
+			(uuid "b3517f52-a4b9-40ab-a82b-ad9e80072290")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J8")
 					(unit 1)
 				)
@@ -3265,7 +3535,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "8d3e1387-fadc-4928-af40-79b5a42d1efb")
+		(uuid "60ba445d-4ff7-4284-8b43-393d9573b31f")
 		(property "Reference" "F2"
 			(at 45.72 154.432 180)
 			(effects
@@ -3285,14 +3555,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "fc73cbc1-b099-480a-a8e0-3b1241b83efb")
+			(uuid "3dbc3128-601e-417c-851f-6d525f188751")
 		)
 		(pin "2"
-			(uuid "c62ec00f-6845-48d9-a2ac-54f3fb236d83")
+			(uuid "14a33dc5-3f81-401b-a15c-19428352d9d8")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "F2")
 					(unit 1)
 				)
@@ -3308,7 +3578,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "ceb22bc0-ee9e-4b1a-b275-72fa46332fdd")
+		(uuid "18c775fe-968b-4a6f-b693-4def3e6977fc")
 		(property "Reference" "J9"
 			(at 81.28 154.94 0.0000)
 			(effects
@@ -3337,14 +3607,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "b6336414-9973-4e67-8c32-5d7aedf59230")
+			(uuid "febe29cc-142a-4e0f-9b65-ec147a407926")
 		)
 		(pin "2"
-			(uuid "ee902c83-0d57-4dec-8968-33beaff40718")
+			(uuid "ddcb7b74-cb97-424c-913d-d65869056833")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "J9")
 					(unit 1)
 				)
@@ -3360,7 +3630,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "0faa2055-3956-4b76-8d3e-ab0fb0102c22")
+		(uuid "732da35a-f541-48cf-b196-1d7aaad1b988")
 		(property "Reference" "D1"
 			(at 81.28 185.42 0.0000)
 			(effects
@@ -3389,14 +3659,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "e8e47bdc-9ba6-4ce8-a25f-1c965b72a6cf")
+			(uuid "f87a0925-12d9-4306-88ef-c90e6b10cd40")
 		)
 		(pin "2"
-			(uuid "a9522ee7-08c6-4189-b25a-ec5d47660026")
+			(uuid "327df3f6-8c3c-46c2-a591-fc058e170271")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "D1")
 					(unit 1)
 				)
@@ -3412,7 +3682,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "5e2f1eb7-671d-47b7-9be9-f97e10071cd2")
+		(uuid "0721e09b-0724-47ba-92d0-ac442497ebac")
 		(property "Reference" "Q1"
 			(at 157.48 167.005 0.0000)
 			(effects
@@ -3441,17 +3711,17 @@
 			)
 		)
 		(pin "1"
-			(uuid "bc8051d1-76a6-4827-983f-cb2d018b9074")
+			(uuid "f791cc23-e58a-42b2-a9c7-a531be7a40b7")
 		)
 		(pin "2"
-			(uuid "2137e176-5e5d-468f-9c4e-23ac2e6fcd8e")
+			(uuid "5abcc341-ce19-48c0-bbd0-50a4e6003659")
 		)
 		(pin "3"
-			(uuid "41e84c86-dbb7-4abe-ac07-a4c2217eb6b9")
+			(uuid "dac084b7-1e4b-4e5a-a4ee-934306191c2d")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "Q1")
 					(unit 1)
 				)
@@ -3467,7 +3737,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "b58a4a5c-9052-47a1-8746-47571bca74bb")
+		(uuid "cf164a1c-2026-4a16-aec6-84c41afd5878")
 		(property "Reference" "R1"
 			(at 116.84 154.432 180)
 			(effects
@@ -3496,14 +3766,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "63fe3c0b-a446-4192-a59b-5408e02372f3")
+			(uuid "450a674a-f377-4b7d-888a-4ce212fa3c96")
 		)
 		(pin "2"
-			(uuid "10181b93-0609-41af-8911-e12015db2964")
+			(uuid "c405743f-9a1c-4ffc-8378-63e4dbe7f07d")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "R1")
 					(unit 1)
 				)
@@ -3519,7 +3789,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "ede8da1c-0544-4dbe-9a53-4b2820e0a9d5")
+		(uuid "7d4dbe53-2f58-450c-a9a2-bc5ff1b92200")
 		(property "Reference" "R2"
 			(at 118.872 182.88 90)
 			(effects
@@ -3548,14 +3818,14 @@
 			)
 		)
 		(pin "1"
-			(uuid "3e6e516c-ad8b-4b8b-94b1-9f63cb35f1e7")
+			(uuid "e4a028f7-160a-450b-a04b-22623a2e24b1")
 		)
 		(pin "2"
-			(uuid "5cd10860-632a-45b6-b267-489fedac60a9")
+			(uuid "b1fc1664-01ae-436b-a01c-65eab3a2e321")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "R2")
 					(unit 1)
 				)
@@ -3571,7 +3841,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "a7fd2af7-8067-45dd-a019-1f3b922381df")
+		(uuid "1469a065-74ed-44d9-b98f-ca5d128a8d93")
 		(property "Reference" "TP1"
 			(at 200.66 240.538 0.0000)
 			(effects
@@ -3600,11 +3870,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "a3a6d543-172b-49e8-b8f1-111871bc3dcf")
+			(uuid "b54b8593-ff27-4812-8465-3b903f2b43da")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP1")
 					(unit 1)
 				)
@@ -3620,7 +3890,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "b3cf7f1f-5da7-4ca7-8633-fe3d11b1f11e")
+		(uuid "3402e31c-7c7a-448a-b64a-354a9e81f677")
 		(property "Reference" "TP2"
 			(at 226.06 240.538 0.0000)
 			(effects
@@ -3649,11 +3919,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "fc13ff1b-2d56-4ae6-b95e-d96f633c3174")
+			(uuid "c7b7e05c-0c49-4a66-bc93-e9be2fdcf776")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP2")
 					(unit 1)
 				)
@@ -3669,7 +3939,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "e2c94021-600f-4c54-9042-03a0ee13db06")
+		(uuid "3fdf6659-ca03-41cf-8018-df6bef54b4c5")
 		(property "Reference" "TP3"
 			(at 251.46 240.538 0.0000)
 			(effects
@@ -3698,11 +3968,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "31f6f1b9-a06b-425a-afba-330c65a017e3")
+			(uuid "5296b19e-928f-4d94-bbd4-ac44a8ebcb36")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP3")
 					(unit 1)
 				)
@@ -3718,7 +3988,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "05cb7026-e638-49e7-9f62-b6907cd16e41")
+		(uuid "e8803f42-a289-4c25-b0e8-8a98690b8e92")
 		(property "Reference" "TP4"
 			(at 276.86 240.538 0.0000)
 			(effects
@@ -3747,11 +4017,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "8b2a12c1-91de-4ad5-b35e-0905d521185a")
+			(uuid "969d3ffc-fe72-4c43-968d-88397d6edb52")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP4")
 					(unit 1)
 				)
@@ -3767,7 +4037,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "3f865cfe-14c5-4b1b-80e5-9deb90d542f3")
+		(uuid "ea938a25-05ae-4918-b928-4afd12de8906")
 		(property "Reference" "TP5"
 			(at 302.26 240.538 0.0000)
 			(effects
@@ -3796,11 +4066,11 @@
 			)
 		)
 		(pin "1"
-			(uuid "496ec0de-7e72-4dab-a6b9-871e2b4369c2")
+			(uuid "862f4590-ae7d-4a1f-9571-35c2f8fb46c3")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP5")
 					(unit 1)
 				)
@@ -3816,7 +4086,7 @@
 		(on_board yes)
 		(dnp no)
 		(fields_autoplaced no)
-		(uuid "0bf5024b-00f8-4c5d-97b8-595f980c8b0b")
+		(uuid "8a0f6577-72f2-47f4-aa74-f884116c0f75")
 		(property "Reference" "TP6"
 			(at 327.66 240.538 0.0000)
 			(effects
@@ -3845,18 +4115,18 @@
 			)
 		)
 		(pin "1"
-			(uuid "44b47f32-eb53-4003-8f88-9f8f6f828f9a")
+			(uuid "6a0c00c8-8687-486c-b255-18d5d518c685")
 		)
 		(instances
 			(project "SmartSafe RFID Kasa Kontrol Sistemi"
-				(path "/a8ecdfd1-a72b-4504-9ef2-95e633306a7e"
+				(path "/84ea3271-095c-44fe-82bd-dac65632dee8"
 					(reference "TP6")
 					(unit 1)
 				)
 			)
 		)
 	)
-	(label "+12V_RAW"
+	(label "VIN_12V"
 		(at 25.4 43.18 180)
 		(effects
 			(font
@@ -3864,7 +4134,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "57c586fd-a403-497f-90df-42bffd0e7386")
+		(uuid "58c5f589-5397-4e10-9354-cf35f1b33181")
 	)
 	(label "GND"
 		(at 25.4 45.72 180)
@@ -3874,67 +4144,87 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c10a719c-5c1f-41b8-a1b1-445116c786e7")
+		(uuid "57d2bdea-0c5f-4aa1-a573-b2adcecc69f1")
 	)
-	(label "+12V_RAW"
-		(at 59.69 38.1 180)
+	(label "VIN_12V"
+		(at 54.61 38.1 180)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "225e85fc-c4c2-4f70-b563-510fcb99ef3c")
+		(uuid "63470541-9769-4f9c-b99e-059aae864c02")
 	)
-	(label "+12V"
-		(at 52.07 38.1 0.0000)
+	(label "VIN_FUSED"
+		(at 46.99 38.1 0.0000)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify right bottom)
 		)
-		(uuid "1bd8ca81-d86c-4f53-b919-81054ac3cf6e")
+		(uuid "5b1cde91-8f03-493b-941a-2a3d3f9153b4")
 	)
 	(label "+12V"
-		(at 86.36 43.18 180)
+		(at 74.93 38.1 180)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "f4df77c7-0178-42ef-8918-a367cb0a81e1")
+		(uuid "e324a280-cbcd-4fe3-97c7-61da71f7a840")
+	)
+	(label "VIN_FUSED"
+		(at 82.55 38.1 0.0000)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "f57153e0-283b-4df5-94ba-fbbd2585001a")
+	)
+	(label "+12V"
+		(at 106.68 43.18 180)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "4e8962dc-1c24-4407-89e6-904fb1d87cf5")
 	)
 	(label "GND"
-		(at 86.36 45.72 180)
+		(at 106.68 45.72 180)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "028c1595-a25c-4a1c-afba-f235cdef0b78")
+		(uuid "cb03489f-d2da-44c4-9951-d386a4c5da31")
 	)
 	(label "+5V"
-		(at 86.36 48.26 180)
+		(at 106.68 48.26 180)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "a0485ce3-0dfc-42f0-96f2-3d35aeb94388")
+		(uuid "22992eec-ab8b-4cb4-92cf-cad3bd7923b7")
 	)
 	(label "GND"
-		(at 86.36 50.8 180)
+		(at 106.68 50.8 180)
 		(effects
 			(font
 				(size 1 1)
 			)
 			(justify left bottom)
 		)
-		(uuid "a27b565b-88dd-4e36-899c-1e0cbe44788a")
+		(uuid "b931e3b7-eef2-4916-8df8-e55a7062c7c6")
 	)
 	(label "+12V"
 		(at 40.64 67.31 90)
@@ -3944,7 +4234,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "927eeea3-edac-40d3-930e-5ff62f76af8f")
+		(uuid "1df6c928-439d-44ec-a8a4-cc603c823457")
 	)
 	(label "GND"
 		(at 40.64 74.93 270)
@@ -3954,7 +4244,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "07fc7d0d-8f4f-4020-bff0-97eb0fb9205c")
+		(uuid "dbf5c6ff-6ed1-4015-802c-88e89f864451")
 	)
 	(label "+12V"
 		(at 60.96 67.31 90)
@@ -3964,7 +4254,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "58603c79-b605-40b5-80af-a866e0ee7fa6")
+		(uuid "e36619f7-0187-4bf4-9e72-3854e341fd81")
 	)
 	(label "GND"
 		(at 60.96 74.93 270)
@@ -3974,7 +4264,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "cde91390-1ed8-43c1-881f-fb4469bd1614")
+		(uuid "d1311ecf-6a87-4467-8557-9a911d1a08e8")
 	)
 	(label "+5V"
 		(at 81.28 67.31 90)
@@ -3984,7 +4274,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7178f39f-196c-4504-9bd5-7cd1651369f3")
+		(uuid "5105f13a-5702-4efc-bfb9-6dcafdb65a04")
 	)
 	(label "GND"
 		(at 81.28 74.93 270)
@@ -3994,7 +4284,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "40ce3e8b-d171-4f68-8466-c6c92f561591")
+		(uuid "698bc54d-d02a-4004-ab18-edb66e8eb65b")
 	)
 	(label "+5V"
 		(at 101.6 67.31 90)
@@ -4004,7 +4294,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "f0127de2-62c7-46c0-b539-670d59a31e7a")
+		(uuid "f259e228-9113-4f05-8da5-a8d6e8838ba0")
 	)
 	(label "GND"
 		(at 101.6 74.93 270)
@@ -4014,7 +4304,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "5a81669b-6885-4216-a7d5-5826fc28df09")
+		(uuid "2a868d3c-94ce-4513-a991-328e590c3edf")
 	)
 	(label "+3V3"
 		(at 147.32 40.64 180)
@@ -4024,7 +4314,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d5c4e422-271d-4221-b533-9bec4639ea56")
+		(uuid "91e15ac3-ac97-4bb7-a387-28088340caed")
 	)
 	(label "GPIO0_BOOT"
 		(at 147.32 45.72 180)
@@ -4034,7 +4324,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c831dddb-09c7-47f9-a932-2ea1baac117c")
+		(uuid "c40e2f0a-c420-4a40-8d22-ae6ec1cdda93")
 	)
 	(label "GND"
 		(at 147.32 48.26 180)
@@ -4044,7 +4334,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b89a9316-961e-4e28-95ca-b0a5d34852b8")
+		(uuid "5dc5b8ba-e13e-491f-97fe-2cf25e91a601")
 	)
 	(label "U0R_GPIO3"
 		(at 147.32 53.34 180)
@@ -4054,7 +4344,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0905e534-0f12-4a25-a659-f486756f34c9")
+		(uuid "7113556a-ff51-4509-be58-7db90d9d8d50")
 	)
 	(label "U0T_GPIO1"
 		(at 147.32 55.88 180)
@@ -4064,7 +4354,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e31c15d0-8066-4984-8943-eb55c3cefe9d")
+		(uuid "872223a7-3bb6-48a2-9480-ca04dea09ce5")
 	)
 	(label "GND"
 		(at 147.32 58.42 180)
@@ -4074,7 +4364,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "21e885c2-d9e0-4d5a-934e-5135342e1fbb")
+		(uuid "0419eaca-c357-4f43-a248-9307da11d79f")
 	)
 	(label "+5V"
 		(at 213.36 40.64 180)
@@ -4084,7 +4374,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e9178596-548b-4717-b605-366e8a77f3b9")
+		(uuid "a61cf943-a278-4fcf-9580-8744a2f00d23")
 	)
 	(label "GND"
 		(at 213.36 43.18 180)
@@ -4094,7 +4384,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6bba34cd-650d-42c8-9f80-ccc562445ed7")
+		(uuid "d679b225-ff1c-49c7-86a8-cde66e719bae")
 	)
 	(label "DF_TX_GPIO12"
 		(at 213.36 45.72 180)
@@ -4104,7 +4394,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "6233b680-3412-4d1c-88d8-8a86fdcaaab2")
+		(uuid "d65f14fa-1deb-4bd7-a72f-235387fe269f")
 	)
 	(label "RFID_MOSI"
 		(at 213.36 48.26 180)
@@ -4114,7 +4404,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "daed9aec-a177-4e6b-ae37-e7d8e220ed2f")
+		(uuid "fc1a0c44-53fe-4866-84bf-92fbdc0aa9ec")
 	)
 	(label "RFID_SS"
 		(at 213.36 50.8 180)
@@ -4124,7 +4414,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e334e472-c8e1-4305-877d-a78a9022e283")
+		(uuid "c43b1395-84ea-42f1-ad73-27819a805344")
 	)
 	(label "RFID_SCK"
 		(at 213.36 53.34 180)
@@ -4134,7 +4424,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "d15688dd-3526-4022-80b5-6983f14008a2")
+		(uuid "e3cbceca-9ae6-49b2-8d43-0c11adeab11f")
 	)
 	(label "LOCK_CMD"
 		(at 213.36 55.88 180)
@@ -4144,7 +4434,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "53c5e5ef-67f7-41e4-8221-d75e2f533fc0")
+		(uuid "82022663-f0cb-4ece-a87e-164550af1263")
 	)
 	(label "RFID_MISO"
 		(at 213.36 58.42 180)
@@ -4154,9 +4444,9 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b8886b3e-2831-41d0-9f99-9a57923b2502")
+		(uuid "c6dfa0db-eb6a-4dd4-9364-4dc65bd0f608")
 	)
-	(label "+5V"
+	(label "PROG_5V"
 		(at 177.8 73.66 180)
 		(effects
 			(font
@@ -4164,7 +4454,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7ab49ba8-f8e8-4abb-8b1e-e533eb21ecbc")
+		(uuid "c0a83916-fbed-416e-bc10-0e05f3a3e1db")
 	)
 	(label "GND"
 		(at 177.8 76.2 180)
@@ -4174,7 +4464,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1e6eb67f-cdfe-4e08-b1ef-02beeaf48938")
+		(uuid "e0445765-ad4e-4ab8-a64b-13f16f9ddcaf")
 	)
 	(label "U0T_GPIO1"
 		(at 177.8 78.74 180)
@@ -4184,7 +4474,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7376af1b-e65f-4c43-8915-239ab92dd3e0")
+		(uuid "350b1fb4-5a28-437f-9afe-b27fcbff3a06")
 	)
 	(label "U0R_GPIO3"
 		(at 177.8 81.28 180)
@@ -4194,7 +4484,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "7b003cf0-de49-4ca0-9196-877e22d2627d")
+		(uuid "17d589ab-9fa3-49a4-9ace-7205f78617a7")
 	)
 	(label "GPIO0_BOOT"
 		(at 177.8 83.82 180)
@@ -4204,7 +4494,27 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bb2f3b12-a30d-4fde-9b08-eaf97179b10a")
+		(uuid "f2f135ba-6fac-44bf-9249-99cb64654211")
+	)
+	(label "+5V"
+		(at 147.32 73.66 270)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify right bottom)
+		)
+		(uuid "a7f29b75-3c2a-487e-802d-be15517e1a46")
+	)
+	(label "PROG_5V"
+		(at 147.32 83.82 90)
+		(effects
+			(font
+				(size 1 1)
+			)
+			(justify left bottom)
+		)
+		(uuid "ffb8f4ff-f383-4be1-a8e9-861a1a56ed15")
 	)
 	(label "+3V3"
 		(at 307.34 40.64 180)
@@ -4214,7 +4524,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "96305876-1242-46f5-9551-75472f40a6eb")
+		(uuid "cca600fd-597b-412d-b63f-20ee1de4ead0")
 	)
 	(label "+3V3"
 		(at 307.34 43.18 180)
@@ -4224,7 +4534,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "5b57d0da-74b4-4d94-a158-5982905d4e86")
+		(uuid "bb1aa19a-5a39-40f0-bb89-cb537a74ae14")
 	)
 	(label "GND"
 		(at 307.34 45.72 180)
@@ -4234,7 +4544,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "e840c586-f34b-49e2-bf51-69453350f8c9")
+		(uuid "8b7ab394-39c4-4da2-928c-ee00cbfee7b6")
 	)
 	(label "RFID_MISO"
 		(at 307.34 50.8 180)
@@ -4244,7 +4554,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c2c8837b-1e61-468f-887c-2ad5cefb2381")
+		(uuid "119e1408-9c8b-4324-8a64-b57ca3c2cce9")
 	)
 	(label "RFID_MOSI"
 		(at 307.34 53.34 180)
@@ -4254,7 +4564,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b7b89f17-66dc-4f4c-9943-ec8e34c3a753")
+		(uuid "d3c7e498-95b0-4c62-afe1-3c67b2628d6b")
 	)
 	(label "RFID_SCK"
 		(at 307.34 55.88 180)
@@ -4264,7 +4574,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "ac950c14-f5b3-43dd-9b7b-c7d76f40e3a5")
+		(uuid "da403bd5-bcad-45ca-b808-9886a9043cf9")
 	)
 	(label "RFID_SS"
 		(at 307.34 58.42 180)
@@ -4274,7 +4584,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9da41b60-e182-48b4-bcc9-435a9fa078a3")
+		(uuid "fd4064da-b768-414e-b216-32318d892e1b")
 	)
 	(label "+3V3"
 		(at 337.82 67.31 90)
@@ -4284,7 +4594,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "db7ed87f-150b-49d9-84e4-e3885b5e875b")
+		(uuid "34478290-51ba-4a8c-9a55-afe394636733")
 	)
 	(label "GND"
 		(at 337.82 74.93 270)
@@ -4294,7 +4604,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "39c26048-c62f-4169-ad72-d24bcb2322ab")
+		(uuid "9882621b-01b2-4f04-8f98-36cf86fb2e4c")
 	)
 	(label "+3V3"
 		(at 358.14 67.31 90)
@@ -4304,7 +4614,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c277e487-64eb-4e3d-8bab-90577a493f9d")
+		(uuid "b455677b-9a72-4caf-952b-68dba807eda9")
 	)
 	(label "GND"
 		(at 358.14 74.93 270)
@@ -4314,7 +4624,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "0b26a871-0a59-403e-a6f4-366d11542378")
+		(uuid "26511db4-c9c7-4ea1-9497-328c53a7fe9d")
 	)
 	(label "+5V"
 		(at 299.72 106.68 180)
@@ -4324,7 +4634,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3cf3143b-754b-4f3f-a00d-3fb8275d7422")
+		(uuid "77648a09-0d2a-4f58-a74a-b9ef68767f67")
 	)
 	(label "DFPLAYER_RX"
 		(at 299.72 109.22 180)
@@ -4334,7 +4644,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8dd3da1f-d528-438a-953b-d134edea615c")
+		(uuid "d005dee0-770a-4c23-81f7-597cf9b189d8")
 	)
 	(label "SPEAKER_1"
 		(at 299.72 119.38 180)
@@ -4344,7 +4654,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "40dd4a56-7e59-4ba6-9952-15d23a332192")
+		(uuid "3b8190e3-6133-4d84-9867-26b427632cb2")
 	)
 	(label "GND"
 		(at 299.72 121.92 180)
@@ -4354,7 +4664,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "df906e30-4c25-4980-9b6e-6bb7b14bcdf1")
+		(uuid "5fa8e400-3390-4d10-a04f-e12e3d9e9a38")
 	)
 	(label "SPEAKER_2"
 		(at 299.72 124.46 180)
@@ -4364,7 +4674,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "a245d8f8-ff42-4959-8682-c0b8ac2ab4b3")
+		(uuid "5ede338c-93b0-483a-9d83-5b7dbeb88f1b")
 	)
 	(label "GND"
 		(at 347.98 121.92 180)
@@ -4374,7 +4684,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9b270c52-626c-41b3-8072-610392718fcb")
+		(uuid "feb346b6-17ed-4d04-938a-288115c8f65f")
 	)
 	(label "DF_TX_GPIO12"
 		(at 275.59 114.3 180)
@@ -4384,7 +4694,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4f286ebf-cb70-48e1-973e-b9de5464dbe2")
+		(uuid "7534e9d2-a91f-463b-95ad-e477630672c0")
 	)
 	(label "DFPLAYER_RX"
 		(at 267.97 114.3 0.0000)
@@ -4394,7 +4704,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "19c37304-57d7-4a2c-9ddf-83fc8c5c5913")
+		(uuid "3f6d50cd-077c-4860-936d-40645f62fd8a")
 	)
 	(label "+5V"
 		(at 378.46 105.41 90)
@@ -4404,7 +4714,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "9bcb3c85-f027-4dec-bc50-734550de0187")
+		(uuid "f5b08c68-0273-413d-9a34-f9543f4bcf24")
 	)
 	(label "GND"
 		(at 378.46 113.03 270)
@@ -4414,7 +4724,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "a0ef8f80-6c96-4fcf-a3f0-1e4285b7c133")
+		(uuid "4978a4a9-9c81-4faf-b1ef-84d7f5266c38")
 	)
 	(label "+5V"
 		(at 398.78 105.41 90)
@@ -4424,7 +4734,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "8701c557-4943-4a58-a24a-cb12da6d920d")
+		(uuid "140f8007-95c2-4d70-9725-9d2fd5f9f290")
 	)
 	(label "GND"
 		(at 398.78 113.03 270)
@@ -4434,7 +4744,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "13c8ba96-29fd-4a5e-8e13-c62179f7526d")
+		(uuid "ecb9e26b-b68b-41df-b09b-2f889328bd7e")
 	)
 	(label "SPEAKER_1"
 		(at 388.62 134.62 180)
@@ -4444,7 +4754,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3d1d89da-41c2-4074-91a2-5def7b3ac6b7")
+		(uuid "976427ef-74cc-49a1-832b-f8eccad1e9a8")
 	)
 	(label "SPEAKER_2"
 		(at 388.62 137.16 180)
@@ -4454,7 +4764,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "92fdfdea-b2e7-48f6-bf64-e50c9f1eed09")
+		(uuid "4d0cfa15-5c03-49ad-9b99-dd4b0ffc9089")
 	)
 	(label "+12V"
 		(at 49.53 152.4 180)
@@ -4464,7 +4774,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "14d7b9c7-9658-43d2-80f9-57b2b6db4edc")
+		(uuid "2a76b44f-010a-44f4-9edc-6eb95d3f578f")
 	)
 	(label "SOL_12V"
 		(at 41.91 152.4 0.0000)
@@ -4474,7 +4784,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "35827946-821b-4ad4-a8b2-3f565802d95f")
+		(uuid "c2d516af-5a50-41c3-8b3a-ed437754857b")
 	)
 	(label "SOL_12V"
 		(at 76.2 152.4 180)
@@ -4484,7 +4794,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "109604f9-855a-49c9-8603-24d218e115ce")
+		(uuid "a47ba527-a714-47db-a575-02ec0d85c695")
 	)
 	(label "SOL_LOW"
 		(at 76.2 154.94 180)
@@ -4494,7 +4804,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "1299eff0-9ccc-4a4d-b99b-285f3b823ecc")
+		(uuid "01e9b85c-119e-4636-85e1-12bdba3473e8")
 	)
 	(label "SOL_12V"
 		(at 77.47 182.88 180)
@@ -4504,7 +4814,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bf996aac-b0d2-42c9-9f04-65083ec8da6d")
+		(uuid "71a7c0f9-7efd-4e97-a063-b7f1b97f9889")
 	)
 	(label "SOL_LOW"
 		(at 85.09 182.88 0.0000)
@@ -4514,7 +4824,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "69b87523-2578-4244-9433-bfbcb5a62303")
+		(uuid "acd91c98-28dd-429b-ba0a-9f79b68be483")
 	)
 	(label "Q1_GATE"
 		(at 147.32 165.1 180)
@@ -4524,7 +4834,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3ec04634-e87f-4cff-b06a-50c1d54ed604")
+		(uuid "fd385d14-f4f8-4483-a041-ca17afcb0d25")
 	)
 	(label "SOL_LOW"
 		(at 154.94 160.02 90)
@@ -4534,7 +4844,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "fc5e8ebb-276a-42c3-bd03-87a615da5040")
+		(uuid "452b0e8a-1471-40be-835b-199043140552")
 	)
 	(label "GND"
 		(at 154.94 170.18 270)
@@ -4544,7 +4854,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "64498220-1275-4d56-8b6f-acd1dbac05f4")
+		(uuid "58feadae-587b-46d5-9537-1dec0d8d346c")
 	)
 	(label "LOCK_CMD"
 		(at 120.65 152.4 180)
@@ -4554,7 +4864,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "30c383f2-b054-4786-8186-3749b5a1cc55")
+		(uuid "7ca32a09-3559-400d-9423-8934a56b4e2a")
 	)
 	(label "Q1_GATE"
 		(at 113.03 152.4 0.0000)
@@ -4564,7 +4874,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "6cdcaa1e-e51f-44c5-b4f2-ae5b1606753c")
+		(uuid "dab7ca77-3021-41a5-b937-e224ee88f7c7")
 	)
 	(label "Q1_GATE"
 		(at 116.84 179.07 90)
@@ -4574,7 +4884,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3ff6a252-eb31-4532-8dcb-7a59849ea76e")
+		(uuid "12402738-107a-4765-94b6-dc6cade6bf44")
 	)
 	(label "GND"
 		(at 116.84 186.69 270)
@@ -4584,7 +4894,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "acfe6f16-9fec-4091-b413-bbd610e9abad")
+		(uuid "33bf15c7-800e-4c17-ae83-94a584ea7444")
 	)
 	(label "+12V"
 		(at 200.66 233.68 270)
@@ -4594,7 +4904,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "541624a1-fed7-466f-a21a-958e1955519d")
+		(uuid "48a5200a-e1e0-4544-ab0e-2956d9c5255e")
 	)
 	(label "+5V"
 		(at 226.06 233.68 270)
@@ -4604,7 +4914,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "81d7a301-9143-4e94-ae2f-1ac1e531d9a5")
+		(uuid "acceb2df-1b92-49ba-a609-01c536cacc60")
 	)
 	(label "+3V3"
 		(at 251.46 233.68 270)
@@ -4614,7 +4924,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "efcf6c36-53fb-4e3d-9c4f-cce0d72c416c")
+		(uuid "e9cef4ed-2b7f-40f1-92c7-ca5ecbf24f03")
 	)
 	(label "GND"
 		(at 276.86 233.68 270)
@@ -4624,7 +4934,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "40554579-8496-42cd-973c-10401d4df535")
+		(uuid "3d1277d7-02b7-44fd-8677-909dc74c4aa2")
 	)
 	(label "Q1_GATE"
 		(at 302.26 233.68 270)
@@ -4634,7 +4944,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "cfbe2d11-bcfa-4972-b0b8-06ac049f88e1")
+		(uuid "03bb2b86-a4b3-46f9-8cdc-b130825678a1")
 	)
 	(label "SOL_LOW"
 		(at 327.66 233.68 270)
@@ -4644,59 +4954,59 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "e80b8d35-c46e-4366-a199-fc964e8f7cb2")
+		(uuid "5c683def-9a5d-479a-a92a-90df62f6c7b7")
 	)
 	(no_connect
 		(at 147.32 43.18)
-		(uuid "a36f5a67-1d41-44a1-aa81-a06005292d5b")
+		(uuid "922664a9-f521-4002-b714-d359211c98ba")
 	)
 	(no_connect
 		(at 147.32 50.8)
-		(uuid "51f94572-9902-43b9-8144-69a4286877a9")
+		(uuid "381327f9-d3eb-46f9-8c68-2f898b693857")
 	)
 	(no_connect
 		(at 307.34 48.26)
-		(uuid "9b1a7274-3479-47fb-8500-eb2c399c0a1f")
+		(uuid "0cfcce34-c411-49e5-83c4-604c6d8e6fa3")
 	)
 	(no_connect
 		(at 299.72 111.76)
-		(uuid "2da4db17-b781-4caf-91ef-f33e689b2ea1")
+		(uuid "b3935f65-09fe-4c5a-aae8-d211908bbb86")
 	)
 	(no_connect
 		(at 299.72 114.3)
-		(uuid "07e2a839-e932-4f20-9450-ef234a4a059e")
+		(uuid "f93d8e38-a561-41f9-b741-e0f11c9d0884")
 	)
 	(no_connect
 		(at 299.72 116.84)
-		(uuid "62f17aa6-b57d-4635-8eec-0eb5a30bc91d")
+		(uuid "5281d73f-8cd8-4a9b-86ce-de9de6017bf5")
 	)
 	(no_connect
 		(at 347.98 106.68)
-		(uuid "cf36586c-8308-4376-98f4-849d4c7ea13f")
+		(uuid "fe29995d-0be0-4cb8-b8fe-3728e0671072")
 	)
 	(no_connect
 		(at 347.98 109.22)
-		(uuid "9d093fcf-6296-4e29-9dc7-34a67173afef")
+		(uuid "80e67314-9738-44b0-903e-c227f5678e02")
 	)
 	(no_connect
 		(at 347.98 111.76)
-		(uuid "4bd6b88b-b4b8-481d-b473-c98d7d22cc17")
+		(uuid "5a74731b-3be3-4103-891b-d687755a0e27")
 	)
 	(no_connect
 		(at 347.98 114.3)
-		(uuid "92b3f7e4-df7d-46f6-8e17-2eda6cfb7de0")
+		(uuid "726bc9a6-9d0a-4f02-b0a6-110f98e79a7d")
 	)
 	(no_connect
 		(at 347.98 116.84)
-		(uuid "6666db5b-a6fd-438d-9b26-6e8f687ee3b5")
+		(uuid "d0d56d10-c9c7-40ae-869e-c49d1bf18b29")
 	)
 	(no_connect
 		(at 347.98 119.38)
-		(uuid "dc90fa6e-ec9b-4733-92ca-decb36106bbd")
+		(uuid "7c740f6f-3db7-481e-9dee-0a407a35c7ca")
 	)
 	(no_connect
 		(at 347.98 124.46)
-		(uuid "470f4950-bfce-4517-9ccc-77f02566d35f")
+		(uuid "12878d28-9da0-49b6-8afc-57ae431ca845")
 	)
 	(text "1. GUC GIRISI VE DAGITIM"
 		(exclude_from_sim no)
@@ -4707,7 +5017,7 @@
 				(bold yes)
 			)
 		)
-		(uuid "828993cf-6fdf-4b70-9442-bffcf0a29635")
+		(uuid "4f3a2b73-55f9-4a55-9a1a-9c881c2df4dd")
 	)
 	(text "2. ESP32-CAM (AI-THINKER) VE PROGRAMLAMA"
 		(exclude_from_sim no)
@@ -4718,7 +5028,7 @@
 				(bold yes)
 			)
 		)
-		(uuid "ccc5b0c3-7378-4963-a216-92ea0af0cf26")
+		(uuid "3faa46b3-7a4c-48ef-8f4c-3f4d04aae75a")
 	)
 	(text "3. RC522 RFID"
 		(exclude_from_sim no)
@@ -4729,7 +5039,7 @@
 				(bold yes)
 			)
 		)
-		(uuid "e9e88b3e-66f8-4fe6-8826-c21cf8863a36")
+		(uuid "7146e93f-f2d0-40c5-a05b-0b86dc08be91")
 	)
 	(text "4. DFPLAYER MINI VE HOPARLOR"
 		(exclude_from_sim no)
@@ -4740,7 +5050,7 @@
 				(bold yes)
 			)
 		)
-		(uuid "6d472d68-ec6f-47c5-8e65-2d77155b88f0")
+		(uuid "39c19cc6-1ab8-40fe-8aa4-2dab5ed69ab3")
 	)
 	(text "5. SOLENOID SURUCU"
 		(exclude_from_sim no)
@@ -4751,7 +5061,7 @@
 				(bold yes)
 			)
 		)
-		(uuid "b7c08510-c52f-4e57-91a8-79d7878bb6eb")
+		(uuid "8bd29a98-05a9-4445-8526-06a8dd2cb057")
 	)
 	(text "6. TASARIM / BRING-UP NOTLARI"
 		(exclude_from_sim no)
@@ -4762,19 +5072,19 @@
 				(bold yes)
 			)
 		)
-		(uuid "cf074f26-41e6-4764-ab57-4c49ddb70a47")
+		(uuid "e943e128-99fa-444b-a2c0-ad7a7e119848")
 	)
-	(text "Programlama: GPIO0_BOOT -> GND. Ayni anda yalnizca tek 5 V kaynak kullan."
+	(text "JP1 ACIK: 12 V adaptör ile calisma. JP1 KAPALI: adaptör sökülü, yalniz USB-UART 5 V besleme."
 		(exclude_from_sim no)
-		(at 139.7 93.98 0.0000)
+		(at 132.08 93.98 0.0000)
 		(effects
 			(font
-				(size 1 1)
+				(size 0.9 0.9)
 			)
 		)
-		(uuid "1cf438f1-9a67-4a74-af95-3c03d0b94c27")
+		(uuid "a8e7ace6-d001-49c4-bf52-81d1a5bb933b")
 	)
-	(text "- 12 V solenoid measured Rcoil=16 ohm: I=0.75 A, P=9 W nominal."
+	(text "- 12 V solenoid measured Rcoil=16 ohm: ideal I=0.75 A, P=9 W; D2 sonrasi akim biraz azalir."
 		(exclude_from_sim no)
 		(at 289.56 152.4 0.0000)
 		(effects
@@ -4782,9 +5092,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "15da1d6d-0380-4f85-b2e6-39dee6b6530a")
+		(uuid "6cb721d0-31ca-49b7-ba8d-b8f280854abb")
 	)
-	(text "- Solenoid current must not pass through a breadboard; use >=2 A terminals and short 0.5 mm2 wiring."
+	(text "- D2 anode -> VIN_FUSED, cathode/band -> +12V. It is reverse-polarity series protection."
 		(exclude_from_sim no)
 		(at 289.56 157.48 0.0000)
 		(effects
@@ -4792,9 +5102,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "5102da52-aab3-41e8-96a6-6228c1f77c8b")
+		(uuid "3afd90fd-d46e-4dd3-bc14-960feb097a79")
 	)
-	(text "- Adjust LM2596 to 5.00 V before connecting ESP32-CAM or DFPlayer."
+	(text "- Solenoid current must not pass through a breadboard; use >=2 A terminals and short 0.5 mm2 wiring."
 		(exclude_from_sim no)
 		(at 289.56 162.56 0.0000)
 		(effects
@@ -4802,9 +5112,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "eb074ae8-3cb7-4c71-b732-92f15fea9a1f")
+		(uuid "1d407396-26b2-4414-9a5b-ba4c6d842812")
 	)
-	(text "- All grounds are common; return solenoid current directly to the input/star-ground region."
+	(text "- Adjust LM2596 to 5.00 V before connecting ESP32-CAM or DFPlayer."
 		(exclude_from_sim no)
 		(at 289.56 167.64 0.0000)
 		(effects
@@ -4812,9 +5122,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "1f6bb879-7bb6-44f8-9b79-62513d293fb5")
+		(uuid "4f1dc684-bc4f-4345-9b47-c098b55f090b")
 	)
-	(text "- D1 cathode -> SOLENOID_12V, anode -> SOLENOID_LOW; mount close to the solenoid connector."
+	(text "- JP1 OPEN with the 12 V adapter. Close JP1 only when adapter is removed and USB-UART supplies 5 V."
 		(exclude_from_sim no)
 		(at 289.56 172.72 0.0000)
 		(effects
@@ -4822,9 +5132,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "4329611b-cc78-4293-9867-ac4d9c8a85c0")
+		(uuid "6cf51e4a-ab31-45ef-8b19-7100e165bc3f")
 	)
-	(text "- IRLZ44N at 3.3 V gate is acceptance-tested: measure VDS and case temperature under load."
+	(text "- All grounds are common; return solenoid current directly to the input/star-ground region."
 		(exclude_from_sim no)
 		(at 289.56 177.8 0.0000)
 		(effects
@@ -4832,9 +5142,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "0b614b42-f626-4d9f-9079-e713e406688e")
+		(uuid "3822399a-2264-4d82-9ceb-09f2603bb30a")
 	)
-	(text "- GPIO2, GPIO12 and GPIO15 are boot-strapping sensitive; verify cold boot with all modules connected."
+	(text "- D1 cathode -> SOLENOID_12V, anode -> SOLENOID_LOW; mount close to the solenoid connector."
 		(exclude_from_sim no)
 		(at 289.56 182.88 0.0000)
 		(effects
@@ -4842,9 +5152,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "d8087d4a-9137-49c6-9a59-7617ae5ea57e")
+		(uuid "bef47d6d-e42a-4e26-b8f5-0936f3a141f4")
 	)
-	(text "- GPIO4 is shared with the ESP32-CAM flash LED circuit; microSD interface is not available in this design."
+	(text "- IRLZ44N at 3.3 V gate is acceptance-tested: measure VDS and case temperature under load."
 		(exclude_from_sim no)
 		(at 289.56 187.96 0.0000)
 		(effects
@@ -4852,9 +5162,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "dff63ed3-b1d3-4c7c-8416-0cd8439a622d")
+		(uuid "d213679e-19f9-4919-ab64-d4514d33e01f")
 	)
-	(text "- RC522 uses 3.3 V only. USB-UART logic must be 3.3 V; do not back-power from two 5 V sources."
+	(text "- GPIO2, GPIO12 and GPIO15 are boot-strapping sensitive; verify cold boot with all modules connected."
 		(exclude_from_sim no)
 		(at 289.56 193.04 0.0000)
 		(effects
@@ -4862,9 +5172,9 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "49d06a80-8992-4e62-9c19-82dca4b89f13")
+		(uuid "8cf67d32-6fd7-4352-a0f6-e2c4d903f073")
 	)
-	(text "- RFID UID allowlist is prototype-level access control and is not clone-resistant authentication."
+	(text "- GPIO4 is shared with the ESP32-CAM flash LED circuit; microSD interface is not available in this design."
 		(exclude_from_sim no)
 		(at 289.56 198.12 0.0000)
 		(effects
@@ -4872,7 +5182,27 @@
 				(size 0.9 0.9)
 			)
 		)
-		(uuid "45e41c89-2ec9-41a6-8b74-4075d85e85df")
+		(uuid "0a69d40f-17bc-4146-94a6-53e2c4a4f1b4")
+	)
+	(text "- RC522 uses 3.3 V only. USB-UART TX/RX logic must be 3.3 V."
+		(exclude_from_sim no)
+		(at 289.56 203.2 0.0000)
+		(effects
+			(font
+				(size 0.9 0.9)
+			)
+		)
+		(uuid "5275a8f1-f12a-4c45-b0a7-dbb17b414beb")
+	)
+	(text "- RFID UID allowlist is prototype-level access control and is not clone-resistant authentication."
+		(exclude_from_sim no)
+		(at 289.56 208.28 0.0000)
+		(effects
+			(font
+				(size 0.9 0.9)
+			)
+		)
+		(uuid "61912f36-1fd5-4f4c-883a-23181aa7ff2b")
 	)
 	(sheet_instances
 		(path "/"
