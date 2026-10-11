@@ -1,13 +1,20 @@
 # SmartSafe Delikli Plaket Bağlantı ve Bring-up Rehberi
 
-Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R4` içindir. Modül
+Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R5` içindir. Modül
 klonlarında pin sırası değişebileceği için lehimden önce fiziksel modül üzerindeki
 silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
 
+Bu ilk prototipte yeni malzeme eklenmez. Kullanılan küçük devre elemanları eski
+repo şemasında zaten bulunan `1 x 470 µF`, `1 x 1N4007`, `1 x 1 kΩ`,
+`1 x 220 Ω` ve `1 x 10 kΩ` parçalarıdır. Şemadaki connector sembolleri yeni
+satın alınacak parçaları değil, mevcut jumper kabloların/lehimli kabloların
+bağlantı noktalarını temsil eder.
+
 ## 1. Montaj ilkeleri
 
-- ESP32-CAM, RC522, DFPlayer Mini ve LM2596 modüllerini doğrudan lehimlemek
-  yerine uygun female header/soket kullan.
+- Modülleri mevcut jumper kablolar veya lehimli kablolarla bağla. Elinde uygun
+  soket yoksa yeni soket satın alma zorunluluğu yoktur; fakat modül pinlerini
+  aşırı ısıtmamaya dikkat et.
 - Solenoid akım yolunu breadboard veya ince lehim köprülerinden geçirme.
   `+12V`, `SOL_12V`, `SOL_LOW` ve solenoid GND dönüşünde kısa, en az
   `0.5 mm²` kablo kullan.
@@ -35,14 +42,11 @@ payı bırakmaz. Polarized/keyed giriş terminali kullan, `+` ve `-` uçlarını
 işaretle ve adaptör polaritesini bağlamadan önce multimetreyle doğrula. Adaptörün
 short-circuit protection özelliği henüz doğrulanmamıştır.
 
-### Güç kapasitörleri
+### Mevcut 470 µF kondansatör
 
 | Komponent | Bağlantı |
 |---|---|
-| C1 470 µF / 25 V | `+` → +12V, `-` → GND |
-| C2 100 nF | +12V ↔ GND |
-| C3 470 µF / 10 V | `+` → +5V, `-` → GND |
-| C4 100 nF | +5V ↔ GND |
+| C1 470 µF | `+` → LM2596 +5V çıkışı, `-` → GND |
 
 ## 3. ESP32-CAM ve RC522
 
@@ -67,8 +71,7 @@ short-circuit protection özelliği henüz doğrulanmamıştır.
 | GND | GND |
 | Bağlantı yok | IRQ |
 
-RC522 kesinlikle 5 V ile beslenmez. C5 10 µF ve C6 100 nF kapasitörlerini
-RC522 header'ına yakın yerleştir. SPI kablolarını kısa tut.
+RC522 kesinlikle 5 V ile beslenmez. SPI kablolarını kısa tut.
 
 ## 4. DFPlayer Mini ve hoparlör
 
@@ -81,8 +84,7 @@ RC522 header'ına yakın yerleştir. SPI kablolarını kısa tut.
 | DFPlayer `SPK2` | Hoparlör terminali J8 pin 2 |
 
 `SPK1` ve `SPK2` diferansiyel çıkıştır; hoparlörün hiçbir ucunu GND'ye bağlama.
-DFPlayer `TX` bu tasarımda kullanılmıyor. C7 470 µF ve C8 100 nF kapasitörlerini
-DFPlayer besleme pinlerine yakın yerleştir.
+DFPlayer `TX` bu tasarımda kullanılmıyor.
 
 ## 5. Solenoid sürücüsü
 
@@ -105,21 +107,17 @@ dayanır; gerçek akımı bring-up sırasında ölç.
 
 ## 6. USB-UART programlama
 
-| USB-UART | J4 / ESP32-CAM |
+| USB-UART | ESP32-CAM |
 |---|---|
-| GND | J4 pin 2 / GND |
-| TX, 3.3 V logic | J4 pin 4 / ESP32 GPIO3 `U0R` |
-| RX, 3.3 V logic | J4 pin 3 / ESP32 GPIO1 `U0T` |
-| 5V power | J4 pin 1 `PROG_5V` |
+| GND | ESP32 GND |
+| TX, 3.3 V logic | ESP32 GPIO3 `U0R` |
+| RX, 3.3 V logic | ESP32 GPIO1 `U0T` |
+| VCC / 5V | Bağlantı yok; boş bırak |
 | GPIO0 → GND | Yalnız firmware yükleme sırasında |
 
-JP1 kullanım kuralı:
-
-- 12 V adaptör bağlıysa JP1 **açık** kalır.
-- ESP32-CAM yalnız USB-UART 5 V çıkışından beslenecekse 12 V adaptör çıkarılır
-  ve JP1 **kapatılır**.
-- İki 5 V kaynağı aynı anda bağlanmaz.
-- USB-UART TX/RX logic seviyesi 3.3 V olmalıdır.
+Programlama sırasında sistemi mevcut 12 V adaptör ve LM2596 besler. FTDI/CH340
+üzerindeki VCC veya 5 V pini bağlanmaz. Yalnız GND, TX ve RX bağlanır;
+USB-UART TX/RX logic seviyesi 3.3 V olmalıdır.
 
 ## 7. İlk enerji verme sırası
 
@@ -128,25 +126,26 @@ JP1 kullanım kuralı:
 3. Multimetre continuity/ohm modunda +12V-GND ve +5V-GND arasında kısa devre
    olmadığını doğrula. Kapasitörler nedeniyle ilk anda değişen değer görülebilir.
 4. Yalnız J1 ve LM2596 bağlıyken enerji ver.
-5. TP1'de +12 V'u, TP2'de +5 V'u ölç. LM2596'yı tam 5.00 V'a ayarla.
+5. J1 çıkışında +12 V'u, LM2596 OUT+/OUT- arasında +5 V'u ölç. LM2596'yı
+   tam 5.00 V'a ayarla.
 6. Gücü kes; ESP32-CAM'i tak. Yeniden enerji ver ve boot logunu doğrula.
 7. Gücü kes; RC522'yi tak ve kart okuma testini yap.
 8. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
-9. Solenoid bağlı değilken GPIO2 komutuyla yalnız TP5 Gate gerilimini ölç.
-   Solenoid yokken TP6 Drain düğümü floating olduğu için bu aşamada TP6 ölçümü
+9. Solenoid bağlı değilken GPIO2 komutuyla Q1 Gate-to-GND gerilimini ölç.
+   Solenoid yokken Q1 Drain düğümü floating olduğu için bu aşamada Drain ölçümü
    anlamlı değildir.
 10. Solenoidi en son bağla. İlk testleri kısa süreli yap; solenoid aktifken
-    TP6-to-GND gerilimini Q1 `VDS` olarak, ayrıca akımı, +5 V sag değerini ve
+    Q1 Drain-to-Source gerilimini `VDS` olarak, ayrıca akımı, +5 V sag değerini ve
     MOSFET sıcaklığını kaydet.
 
 ## 8. Kabul ölçümleri
 
 | Ölçüm | Beklenen / kabul kriteri | Sonuç |
 |---|---|---|
-| TP1 +12 V | Adaptör çıkışına yaklaşık eşit | |
-| TP2 +5 V, yüksüz | 5.00 V | |
-| TP2 +5 V, kamera + DFPlayer aktif | Tercihen 4.75 V altına düşmemeli | |
-| TP3 +3.3 V | Yaklaşık 3.3 V; reset/brownout olmamalı | |
+| J1 +12 V | Adaptör çıkışına yaklaşık eşit | |
+| LM2596 +5 V, yüksüz | 5.00 V | |
+| LM2596 +5 V, kamera + DFPlayer aktif | Tercihen 4.75 V altına düşmemeli | |
+| ESP32-CAM 3V3 | Yaklaşık 3.3 V; reset/brownout olmamalı | |
 | Solenoid akımı | Yaklaşık 0.7-0.75 A | |
 | Q1 VDS, solenoid açık | Tercihen 0.2 V altında | |
 | Q1 sıcaklığı | Tekrarlı testte anormal yükselme olmamalı | |
