@@ -132,10 +132,12 @@ JP1 kullanım kuralı:
 6. Gücü kes; ESP32-CAM'i tak. Yeniden enerji ver ve boot logunu doğrula.
 7. Gücü kes; RC522'yi tak ve kart okuma testini yap.
 8. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
-9. Solenoid bağlı değilken GPIO2 komutuyla TP5 Gate ve TP6 Drain davranışını
-   ölç.
-10. Solenoidi en son bağla. İlk testleri kısa süreli yap; akım, Q1 `VDS`, +5 V
-    sag ve MOSFET sıcaklığını kaydet.
+9. Solenoid bağlı değilken GPIO2 komutuyla yalnız TP5 Gate gerilimini ölç.
+   Solenoid yokken TP6 Drain düğümü floating olduğu için bu aşamada TP6 ölçümü
+   anlamlı değildir.
+10. Solenoidi en son bağla. İlk testleri kısa süreli yap; solenoid aktifken
+    TP6-to-GND gerilimini Q1 `VDS` olarak, ayrıca akımı, +5 V sag değerini ve
+    MOSFET sıcaklığını kaydet.
 
 ## 8. Kabul ölçümleri
 
