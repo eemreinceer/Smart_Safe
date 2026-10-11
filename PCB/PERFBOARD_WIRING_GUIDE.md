@@ -1,6 +1,6 @@
 # SmartSafe Delikli Plaket Bağlantı ve Bring-up Rehberi
 
-Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R5` içindir. Modül
+Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R6` içindir. Modül
 klonlarında pin sırası değişebileceği için lehimden önce fiziksel modül üzerindeki
 silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
 
@@ -105,36 +105,50 @@ IRLZ44N düz yazılı yüzü sana bakarken bacaklar soldan sağa
 `P = 12 × 0.75 = 9 W` olur. Bu hesap bobinin oda sıcaklığındaki 16 Ω ölçümüne
 dayanır; gerçek akımı bring-up sırasında ölç.
 
-## 6. USB-UART programlama
+## 6. ESP32-CAM ilk programlama ve OTA
 
-| USB-UART | ESP32-CAM |
+ESP32-CAM'i ana devreye bağlamadan veya lehimlemeden önce ilk firmware'i
+devreden bağımsız olarak yükle:
+
+| FTDI dönüştürücü | ESP32-CAM |
 |---|---|
 | GND | ESP32 GND |
 | TX, 3.3 V logic | ESP32 GPIO3 `U0R` |
 | RX, 3.3 V logic | ESP32 GPIO1 `U0T` |
-| VCC / 5V | Bağlantı yok; boş bırak |
+| 5V | ESP32 `5V`; yalnız bu bağımsız programlama sırasında |
 | GPIO0 → GND | Yalnız firmware yükleme sırasında |
 
-Programlama sırasında sistemi mevcut 12 V adaptör ve LM2596 besler. FTDI/CH340
-üzerindeki VCC veya 5 V pini bağlanmaz. Yalnız GND, TX ve RX bağlanır;
-USB-UART TX/RX logic seviyesi 3.3 V olmalıdır.
+Bu sırada ESP32-CAM ana devreye ve 12 V adaptör/LM2596 hattına bağlı olmayacak.
+FTDI'nin TX/RX logic seviyesi 3.3 V olmalıdır. Yükleme bittikten sonra gücü kes,
+`GPIO0-GND` bağlantısını kaldır ve ESP32-CAM'i ana devreye yerleştir. Ana devrede
+`GPIO0`, `U0R/GPIO3` ve `U0T/GPIO1` pinleri boş bırakılır.
+
+Sonraki firmware güncellemeleri OTA ile yapılır. Bunun çalışması için ilk
+yüklenen hardware firmware'inde gerçek Wi-Fi bilgileri ve geçerli 32 karakterli
+hex `OTA_PASSWORD_HASH` bulunmalıdır. Cihaz ağa bağlanıp normal firmware'i
+çalıştırmadan OTA kullanılamaz. Firmware geçersiz/boş hash gördüğünde OTA'yı
+fail-closed olarak başlatmaz. OTA hostname'i `smart-safe` olarak ayarlanmıştır.
 
 ## 7. İlk enerji verme sırası
 
-1. Tüm modülleri soketlerinden çıkar, adaptörü ayır.
-2. Görsel olarak lehim köprüsü, ters diyot ve ters elektrolitik kontrolü yap.
-3. Multimetre continuity/ohm modunda +12V-GND ve +5V-GND arasında kısa devre
+1. ESP32-CAM'e devre dışında FTDI ile ilk hardware firmware'ini yükle; serial
+   boot ve Wi-Fi/OTA başlangıcını doğrula. Sonra gücü kesip `GPIO0-GND`
+   bağlantısını kaldır.
+2. Tüm modülleri soketlerinden çıkar, adaptörü ayır.
+3. Görsel olarak lehim köprüsü, ters diyot ve ters elektrolitik kontrolü yap.
+4. Multimetre continuity/ohm modunda +12V-GND ve +5V-GND arasında kısa devre
    olmadığını doğrula. Kapasitörler nedeniyle ilk anda değişen değer görülebilir.
-4. Yalnız J1 ve LM2596 bağlıyken enerji ver.
-5. J1 çıkışında +12 V'u, LM2596 OUT+/OUT- arasında +5 V'u ölç. LM2596'yı
+5. Yalnız J1 ve LM2596 bağlıyken enerji ver.
+6. J1 çıkışında +12 V'u, LM2596 OUT+/OUT- arasında +5 V'u ölç. LM2596'yı
    tam 5.00 V'a ayarla.
-6. Gücü kes; ESP32-CAM'i tak. Yeniden enerji ver ve boot logunu doğrula.
-7. Gücü kes; RC522'yi tak ve kart okuma testini yap.
-8. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
-9. Solenoid bağlı değilken GPIO2 komutuyla Q1 Gate-to-GND gerilimini ölç.
+7. Gücü kes; programlanmış ESP32-CAM'i tak. Yeniden enerji ver; cihazın ağa
+   bağlandığını ve `smart-safe` OTA hedefinin erişilebilir olduğunu doğrula.
+8. Gücü kes; RC522'yi tak ve kart okuma testini yap.
+9. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
+10. Solenoid bağlı değilken GPIO2 komutuyla Q1 Gate-to-GND gerilimini ölç.
    Solenoid yokken Q1 Drain düğümü floating olduğu için bu aşamada Drain ölçümü
    anlamlı değildir.
-10. Solenoidi en son bağla. İlk testleri kısa süreli yap; solenoid aktifken
+11. Solenoidi en son bağla. İlk testleri kısa süreli yap; solenoid aktifken
     Q1 Drain-to-Source gerilimini `VDS` olarak, ayrıca akımı, +5 V sag değerini ve
     MOSFET sıcaklığını kaydet.
 
