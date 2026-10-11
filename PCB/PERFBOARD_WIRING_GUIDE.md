@@ -1,6 +1,6 @@
 # SmartSafe Delikli Plaket Bağlantı ve Bring-up Rehberi
 
-Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R3` içindir. Modül
+Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R4` içindir. Modül
 klonlarında pin sırası değişebileceği için lehimden önce fiziksel modül üzerindeki
 silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
 
@@ -13,27 +13,27 @@ silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
   `0.5 mm²` kablo kullan.
 - Logic GND ile solenoid GND ortaktır; solenoid dönüşünü ESP32-CAM altından
   dolaştırma. Dönüşü doğrudan güç girişindeki star-ground noktasına götür.
-- D1 flyback diyodunu J9 solenoid terminaline fiziksel olarak yakın yerleştir.
+- D1 1N4007 flyback diyodunu J9 solenoid terminaline fiziksel olarak yakın
+  yerleştir. Solenoidi yalnız aç/kapa sür; PWM kullanma.
 - Elektrolitik kapasitörlerin `+` ve `-` uçlarını enerji vermeden önce iki kez
   kontrol et.
 
-## 2. Güç girişi ve koruma
+## 2. Güç girişi
 
 | Bağlantı | Açıklama |
 |---|---|
-| 12 V adaptör `+` → J1 pin 1 (`VIN_12V`) | Pozitif giriş |
+| 12 V adaptör `+` → J1 pin 1 (`+12V`) | Pozitif giriş |
 | 12 V adaptör `-` → J1 pin 2 (`GND`) | Ana star-ground noktası |
-| J1 pin 1 → F1 2 A slow-blow → `VIN_FUSED` | Ana giriş sigortası |
-| `VIN_FUSED` → D2 anode | D2'nin bandsız ucu |
-| D2 cathode/band → `+12V` | Bandlı uç korunan devre tarafına bakar |
-| `+12V` → LM2596 `IN+` | Buck giriş pozitifi |
+| J1 pin 1 (`+12V`) → LM2596 `IN+` | Buck giriş pozitifi |
 | GND → LM2596 `IN-` | Buck giriş negatifi |
 | LM2596 `OUT+` → `+5V` | Önce yüksüzken 5.00 V'a ayarlanır |
 | LM2596 `OUT-` → GND | Ortak GND |
 
-D2, 1N5822 reverse-polarity koruma diyodudur. Ters adaptör bağlantısında akımı
-keser. Seri diyot nedeniyle korunan 12 V hattında birkaç yüz millivolt gerilim
-düşümü normaldir.
+Bu revizyonda sigorta ve reverse-polarity koruması yoktur. 1N4007 bütün sistemin
+seri giriş diyodu olarak kullanılmaz; 1 A rating'i sistem için yeterli güvenlik
+payı bırakmaz. Polarized/keyed giriş terminali kullan, `+` ve `-` uçlarını açıkça
+işaretle ve adaptör polaritesini bağlamadan önce multimetreyle doğrula. Adaptörün
+short-circuit protection özelliği henüz doğrulanmamıştır.
 
 ### Güç kapasitörleri
 
@@ -88,20 +88,20 @@ DFPlayer besleme pinlerine yakın yerleştir.
 
 | Bağlantı | Açıklama |
 |---|---|
-| +12V → F2 1 A slow-blow → J9 pin 1 | Solenoid pozitif ucu (`SOL_12V`) |
+| +12V → J9 pin 1 | Solenoid pozitif ucu (`SOL_12V`) |
 | J9 pin 2 → Q1 Drain | Solenoid negatif anahtarlama ucu (`SOL_LOW`) |
 | Q1 Source → GND | Doğrudan star-ground dönüşü |
 | ESP32-CAM GPIO2 → R1 220 Ω → Q1 Gate | Solenoid kontrol sinyali |
 | Q1 Gate → R2 10 kΩ → GND | Açılışta MOSFET kapalı kalır |
-| D1 cathode/band → J9 pin 1 | Flyback diyodu bandlı uç |
-| D1 anode → J9 pin 2 | Flyback diyodu bandsız uç |
+| D1 1N4007 cathode/band → J9 pin 1 | Flyback diyodu bandlı uç |
+| D1 1N4007 anode → J9 pin 2 | Flyback diyodu bandsız uç |
 
 IRLZ44N düz yazılı yüzü sana bakarken bacaklar soldan sağa
 `Gate - Drain - Source` şeklindedir. Tab metal kısmı da Drain'e bağlıdır.
 
 16 Ω solenoidin ideal 12 V akımı `I = 12 / 16 = 0.75 A`, gücü yaklaşık
-`P = 12 × 0.75 = 9 W` olur. D2 üzerindeki gerilim düşümü nedeniyle gerçek akım
-biraz daha düşük olabilir.
+`P = 12 × 0.75 = 9 W` olur. Bu hesap bobinin oda sıcaklığındaki 16 Ω ölçümüne
+dayanır; gerçek akımı bring-up sırasında ölç.
 
 ## 6. USB-UART programlama
 
@@ -127,8 +127,8 @@ JP1 kullanım kuralı:
 2. Görsel olarak lehim köprüsü, ters diyot ve ters elektrolitik kontrolü yap.
 3. Multimetre continuity/ohm modunda +12V-GND ve +5V-GND arasında kısa devre
    olmadığını doğrula. Kapasitörler nedeniyle ilk anda değişen değer görülebilir.
-4. Yalnız J1, F1, D2 ve LM2596 bağlıyken enerji ver.
-5. TP1'de korunan +12 V'u, TP2'de +5 V'u ölç. LM2596'yı tam 5.00 V'a ayarla.
+4. Yalnız J1 ve LM2596 bağlıyken enerji ver.
+5. TP1'de +12 V'u, TP2'de +5 V'u ölç. LM2596'yı tam 5.00 V'a ayarla.
 6. Gücü kes; ESP32-CAM'i tak. Yeniden enerji ver ve boot logunu doğrula.
 7. Gücü kes; RC522'yi tak ve kart okuma testini yap.
 8. Gücü kes; DFPlayer'ı tak, düşük ses seviyesinde ses testini yap.
@@ -143,7 +143,7 @@ JP1 kullanım kuralı:
 
 | Ölçüm | Beklenen / kabul kriteri | Sonuç |
 |---|---|---|
-| TP1 korunan 12 V | Adaptörden D2 forward drop kadar düşük | |
+| TP1 +12 V | Adaptör çıkışına yaklaşık eşit | |
 | TP2 +5 V, yüksüz | 5.00 V | |
 | TP2 +5 V, kamera + DFPlayer aktif | Tercihen 4.75 V altına düşmemeli | |
 | TP3 +3.3 V | Yaklaşık 3.3 V; reset/brownout olmamalı | |
