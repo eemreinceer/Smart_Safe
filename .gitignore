@@ -8,7 +8,7 @@ FIRMWARE/WEB/akilli-kasa-dashboard/web/firebase-config.js
 FIRMWARE/Python/patron.jpg
 
 # ─── PlatformIO ───────────────────────────────────────────────────────────────
-FIRMWARE/Platform.IO/.pio/
+**/.pio/
 FIRMWARE/Platform.IO/compilation_output.log
 FIRMWARE/Platform.IO/merged-firmware.bin
 FIRMWARE/Platform.IO/wokwi.log
@@ -71,3 +71,4 @@ Thumbs.db
 # ─── Derleme Çıktıları ────────────────────────────────────────────────────────
 **/*.bin
 FIRMWARE/FIRMWARE.zip
+output/
