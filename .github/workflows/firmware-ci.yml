@@ -37,14 +37,14 @@ jobs:
       - name: Reject tracked local secret files
         shell: bash
         run: |
-          if git ls-files | grep -E '(^|/)(secrets\.h|\.env|serviceAccountKey\.json)$'; then
+          if git ls-files | grep -E '(^|/)(secrets\.h|firebase-config\.js|\.env(\..*)?|serviceAccountKey\.json)$|-firebase-adminsdk-.*\.json$|\.(pem|key|p12|pfx)$'; then
             echo "Tracked secret file detected" >&2
             exit 1
           fi
       - name: Reject known credential assignments
         shell: bash
         run: |
-          if git grep -nE '(WOKWI_CLI_TOKEN=.{8}|FIREBASE_AUTH_PASSWORD[[:space:]]+"[^"[:space:]]{8,}")' -- ':!*.example.*' ':!.github/workflows/firmware-ci.yml'; then
+          if git grep -nE '(WOKWI_CLI_TOKEN=.{8}|FIREBASE_AUTH_PASSWORD[[:space:]]+"[^"[:space:]]{8,}"|WIFI_PASSWORD[[:space:]]+"[^"[:space:]]{8,}"|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- ':!*.example.*' ':!.github/workflows/firmware-ci.yml'; then
             echo "Possible credential assignment detected" >&2
             exit 1
           fi
@@ -63,8 +63,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Test remote unlock authorization and expiry in the RTDB emulator
+      - name: Run dashboard state unit tests
+        run: node tests/dashboard-state.test.cjs
+      - name: Test RTDB security rules (unlock, alarm, ota, logs, status, cards) in emulator
         run: |
           npx --yes --package firebase-tools@16.0.1 firebase emulators:exec \
             --only database --project demo-smartsafe-ci --config firebase.emulator.json \
-            "node tests/remote-unlock-rules.test.cjs"
+            "node tests/remote-unlock-rules.test.cjs && node tests/cards-rules.test.cjs"

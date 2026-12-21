@@ -10,6 +10,7 @@
 #include "wifi_manager.h"
 #include "cards.h"
 #include "tasks.h"
+#include "ota.h"
 
 #include <Arduino.h>
 #include <time.h>
@@ -113,6 +114,10 @@ void securityProcessAudit()
 static volatile int  s_failCount   = 0;
 static unsigned long s_lockUntil   = 0;
 static unsigned long s_alarmUntil  = 0;
+static unsigned long s_unlockedSince       = 0;
+static bool          s_openWarnTriggered   = false;
+static unsigned long s_openAlarmUntil      = 0;
+static unsigned long s_openAlarmNextReplay = 0;
 // Owned by taskSecurity. Zero means no learn capture to guard.
 static uint32_t s_learnedFieldSession = 0;
 static uint32_t s_lastRfidToggleAt    = 0;
@@ -157,45 +162,143 @@ unsigned long securityGetLockRemainingMs()
         ? deadline - now : 0;
 }
 
-// ─── Lockdown süre kontrolü (taskSystem'den) ─
+static unsigned long makeDeadline(unsigned long durationMs)
+{
+    const unsigned long d = millis() + durationMs;
+    return d == 0 ? 1UL : d;
+}
+
+static void clearOpenWarning(bool stopAudio)
+{
+    bool otherAlarmActive = false;
+    portENTER_CRITICAL(&s_securityMux);
+    s_unlockedSince = 0;
+    s_openWarnTriggered = false;
+    s_openAlarmUntil = 0;
+    s_openAlarmNextReplay = 0;
+    otherAlarmActive = (s_lockUntil > 0) || (s_alarmUntil > 0);
+    portEXIT_CRITICAL(&s_securityMux);
+
+    if (stopAudio && !otherAlarmActive)
+        stopAlarm();
+    if (getState() == STATE_OPEN_WARNING)
+        setState(STATE_IDLE);
+}
+
+bool securityNeedsExpiryCheck()
+{
+    const unsigned long now = millis();
+    const bool unlocked = !isSafeLocked();
+    portENTER_CRITICAL(&s_securityMux);
+    const bool lockExpired = s_lockUntil > 0 && !deadlinePending(s_lockUntil);
+    const bool alarmExpired = s_alarmUntil > 0 && !deadlinePending(s_alarmUntil);
+    const bool openWarnDue = unlocked && s_unlockedSince > 0 && !s_openWarnTriggered &&
+                             (now - s_unlockedSince) >= LOCK_OPEN_WARN_AFTER_MS;
+    const bool openAlarmExpired = s_openAlarmUntil > 0 && !deadlinePending(s_openAlarmUntil);
+    const bool openAlarmReplayDue = s_openAlarmUntil > 0 && !openAlarmExpired &&
+                                    s_openAlarmNextReplay > 0 && !deadlinePending(s_openAlarmNextReplay);
+    portEXIT_CRITICAL(&s_securityMux);
+    return lockExpired || alarmExpired || openWarnDue || openAlarmExpired || openAlarmReplayDue;
+}
+
+// ─── Lockdown / alarm / açık unutulma kontrolü (yalnızca taskSecurity'den çalıştırılır) ─
 void securityCheckExpiry()
 {
+    const unsigned long now = millis();
+    const bool unlocked = !isSafeLocked();
+    bool startOpenWarn = false;
+    bool replayOpenWarn = false;
+
     portENTER_CRITICAL(&s_securityMux);
     const bool lockExpired = s_lockUntil > 0 && !deadlinePending(s_lockUntil);
     if (lockExpired) s_lockUntil = 0;
     const bool alarmExpired = s_alarmUntil > 0 && !deadlinePending(s_alarmUntil);
     if (alarmExpired) s_alarmUntil = 0;
+    const bool openAlarmExpired = s_openAlarmUntil > 0 && !deadlinePending(s_openAlarmUntil);
+    if (openAlarmExpired)
+    {
+        s_openAlarmUntil = 0;
+        s_openAlarmNextReplay = 0;
+    }
+
+    const bool otherAlarmActive = (s_lockUntil > 0) || (s_alarmUntil > 0);
+    if (unlocked && s_unlockedSince > 0 && !s_openWarnTriggered &&
+        (now - s_unlockedSince) >= LOCK_OPEN_WARN_AFTER_MS &&
+        !otherAlarmActive && getState() != STATE_OTA_UPDATE)
+    {
+        s_openWarnTriggered = true;
+        s_openAlarmUntil = makeDeadline(LOCK_OPEN_ALARM_DURATION_MS);
+        s_openAlarmNextReplay = makeDeadline(LOCK_OPEN_ALARM_REPLAY_MS);
+        startOpenWarn = true;
+    }
+    else if (unlocked && s_openAlarmUntil > 0 && !otherAlarmActive &&
+             s_openAlarmNextReplay > 0 && !deadlinePending(s_openAlarmNextReplay))
+    {
+        s_openAlarmNextReplay = makeDeadline(LOCK_OPEN_ALARM_REPLAY_MS);
+        replayOpenWarn = true;
+    }
+    const bool anyActive = (s_lockUntil > 0) || (s_alarmUntil > 0) || (s_openAlarmUntil > 0);
+    const bool stillLocked = (s_lockUntil > 0);
+    const bool stillInAlarm = (s_alarmUntil > 0);
     portEXIT_CRITICAL(&s_securityMux);
+
+    if (!lockExpired && !alarmExpired && !openAlarmExpired && !startOpenWarn && !replayOpenWarn) return;
+
+    if (!anyActive)
+        stopAlarm();
 
     if (lockExpired)
     {
         if (getState() == STATE_LOCKDOWN)
-            setState(STATE_IDLE);
-        stopAlarm();
-        Serial.println("[SEC] Lockdown suresi doldu -> IDLE");
-        notifyCloudUrgent();
+            setState(stillInAlarm ? STATE_ALARM : STATE_IDLE);
+        Serial.println("[SEC] Lockdown suresi doldu");
     }
 
     if (alarmExpired)
     {
-        stopAlarm();
         if (getState() == STATE_ALARM)
-            setState(securityIsLockedDown() ? STATE_LOCKDOWN : STATE_IDLE);
+            setState(stillLocked ? STATE_LOCKDOWN : STATE_IDLE);
         Serial.println("[SEC] Alarm suresi doldu");
-        notifyCloudUrgent();
     }
+
+    if (startOpenWarn)
+    {
+        setState(STATE_OPEN_WARNING);
+        triggerAlarm();
+        Serial.println("[SEC] Kilit 60 sn acik kaldi -> 30 sn uyari alarmi");
+    }
+    else if (replayOpenWarn)
+    {
+        triggerAlarm();
+    }
+    else if (openAlarmExpired)
+    {
+        Serial.println("[SEC] Acik kilit uyari alarmi (30 sn) bitti");
+    }
+    notifyCloudUrgent();
 }
 
 // ─── Ana olay işleyici ───────────────────────
 void securityHandleEvent(const SafeEvent& ev)
 {
+    if (otaIsModeActive()) return;
+
+    if (ev.type == EVENT_CHECK_EXPIRY)
+    {
+        securityCheckExpiry();
+        return;
+    }
+
     if (ev.type == EVENT_REMOTE_ALARM)
     {
+        clearOpenWarning(false);
         lockSafe();
         setState(STATE_ALARM);
         triggerAlarm();
+        unsigned long alarmDeadline = millis() + ALARM_DURATION_MS;
+        if (alarmDeadline == 0) alarmDeadline = 1;
         portENTER_CRITICAL(&s_securityMux);
-        s_alarmUntil = millis() + ALARM_DURATION_MS;
+        s_alarmUntil = alarmDeadline;
         portEXIT_CRITICAL(&s_securityMux);
         logEvent("REMOTE ALARM");
         notifyCloudUrgent();
@@ -205,7 +308,13 @@ void securityHandleEvent(const SafeEvent& ev)
     if (ev.type == EVENT_START_LEARN)
     {
         if (!wifiIsConnected() || !remoteUnlockIsFresh(ev.requestedAtMs)) return;
+        if (securityIsLockedDown() || getState() == STATE_ALARM)
+        {
+            Serial.println("[SEC] Lockdown/alarm aktif; kart ogrenme reddedildi");
+            return;
+        }
         constexpr uint32_t kLearnWindowMs = 30000;
+        clearOpenWarning(true);
         lockSafe();
         cardsStartLearn(kLearnWindowMs, ev.requestedAtMs);
         notifyCloudUrgent();
@@ -246,6 +355,7 @@ void securityHandleEvent(const SafeEvent& ev)
     // ── YETKİSİZ: Lockdown veya alarm aktif olsa bile her okumada anlık fotoğraf + Firebase logu gönderilir
     if (ev.type == EVENT_UNAUTHORIZED || (isRfid && !authorized))
     {
+        clearOpenWarning(true);
         lockSafe();
         char uidLabel[sizeof(ev.id)];
         if (isRfid) snprintf(uidLabel, sizeof(uidLabel), "UID:%.20s", ev.id);
@@ -267,8 +377,10 @@ void securityHandleEvent(const SafeEvent& ev)
 
             if (s_failCount >= MAX_FAIL_ATTEMPTS)
             {
+                unsigned long lockDeadline = millis() + LOCKDOWN_DURATION_MS;
+                if (lockDeadline == 0) lockDeadline = 1;
                 portENTER_CRITICAL(&s_securityMux);
-                s_lockUntil = millis() + LOCKDOWN_DURATION_MS;
+                s_lockUntil = lockDeadline;
                 portEXIT_CRITICAL(&s_securityMux);
                 s_failCount = 0;
                 setState(STATE_LOCKDOWN);
@@ -326,6 +438,15 @@ void securityHandleEvent(const SafeEvent& ev)
                 return;
             }
 
+            {
+                const unsigned long now = millis();
+                portENTER_CRITICAL(&s_securityMux);
+                s_unlockedSince = (now == 0) ? 1UL : now;
+                s_openWarnTriggered = false;
+                s_openAlarmUntil = 0;
+                s_openAlarmNextReplay = 0;
+                portEXIT_CRITICAL(&s_securityMux);
+            }
             if (authorized) s_lastRfidToggleAt = millis();
             s_failCount = 0;
             setState(STATE_IDLE);
@@ -337,6 +458,7 @@ void securityHandleEvent(const SafeEvent& ev)
         {
             Serial.printf("[SEC] Kasa kilitleniyor: %s\n", method);
             lockSafe();
+            clearOpenWarning(true);
             if (authorized) s_lastRfidToggleAt = millis();
             s_failCount = 0;
             setState(STATE_IDLE);

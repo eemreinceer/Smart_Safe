@@ -6,6 +6,7 @@
 void initFirebase();
 bool firebaseIsReady();
 bool firebaseIsConfigured();
+void firebaseDisconnect();
 void initFirebaseStructure();
 
 // ─── Log Sistemi ────────────────────────────
@@ -17,10 +18,15 @@ bool sendLog(const String& status, const String& id, const String& photoBase64 =
 
 // ─── Cihaz Durumu ───────────────────────────
 bool updateDeviceStatus(uint64_t activeLearnId);
+bool publishOtaOfflineStatus();
 
 // ─── Uzak Komut Kontrolü (tek SSL) ──────────
 bool checkRemoteCommands(bool& alarmTrigger);
 bool claimRemoteUnlock(uint64_t& requestedAtMs);
+bool checkRemoteOtaEnabled(bool& enabled);
+bool clearRemoteOtaFlag();
+bool claimRemoteDiag(uint64_t& requestedAtMs);
+bool publishDiagLog(uint64_t requestId, const char* text, size_t len);
 bool remoteUnlockIsFresh(uint64_t requestedAtMs);
 
 // ─── Yetkili Kart Yönetimi (admin panelinden) ─

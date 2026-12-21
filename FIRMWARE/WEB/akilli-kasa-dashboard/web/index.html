@@ -5,23 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartSafe — Güvenlik Kontrol Paneli</title>
     <meta name="description" content="RFID tabanlı akıllı güvenlik kasası kontrol paneli, olay kaydı ve yetkili uzaktan erişim.">
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('smartsafe-theme');
-                if (saved === 'dark' || saved === 'light') {
-                    document.documentElement.setAttribute('data-theme', saved);
-                }
-            } catch (e) {}
-        })();
-    </script>
+    <script src="theme-init.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="/__/firebase/11.10.0/firebase-app-compat.js"></script>
+    <script src="/__/firebase/11.10.0/firebase-database-compat.js"></script>
+    <script src="/__/firebase/11.10.0/firebase-auth-compat.js"></script>
     <script src="firebase-config.js"></script>
 </head>
 <body>
@@ -61,7 +52,7 @@
     </div>
 
     <!-- ===== APP SHELL ===== -->
-    <div class="app-wrapper" style="display: none;" id="app-content">
+    <div class="app-wrapper is-hidden" id="app-content">
         <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
 
         <!-- Sidebar -->
@@ -94,6 +85,10 @@
                 <a href="#cards-section" class="sidebar__link" id="nav-cards">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                     <span>Yetkili Kartlar</span>
+                </a>
+                <a href="#diag-section" class="sidebar__link" id="nav-diag" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    <span>Sistem Logları</span>
                 </a>
             </nav>
 
@@ -191,13 +186,13 @@
                     <div class="lock-display">
                         <div class="lock-ring unknown" id="lock-ring">
                             <div class="lock-icon-wrap" id="lock-icon">
-                                <svg class="lock-svg" id="svg-locked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                <svg class="lock-svg is-hidden" id="svg-locked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="10" y="21" width="28" height="20" rx="4"/>
                                     <path d="M16 21v-5a8 8 0 0 1 16 0v5"/>
                                     <circle cx="24" cy="30" r="2.5" fill="currentColor" stroke="none"/>
                                     <path d="M24 32.5v3"/>
                                 </svg>
-                                <svg class="lock-svg" id="svg-unlocked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                <svg class="lock-svg is-hidden" id="svg-unlocked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="10" y="21" width="28" height="20" rx="4"/>
                                     <path d="M16 21v-5a8 8 0 0 1 15.6-2.4"/>
                                     <circle cx="24" cy="30" r="2.5" fill="currentColor" stroke="none"/>
@@ -222,6 +217,10 @@
                         <button type="button" class="btn btn--danger-outline btn--full" id="remote-alarm" hidden disabled>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             <span>Alarmı Tetikle</span>
+                        </button>
+                        <button type="button" class="btn btn--secondary btn--full" id="remote-ota" hidden disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+                            <span>OTA Modunu Aç</span>
                         </button>
                         <p class="helper-text" id="remote-unlock-status" role="status"></p>
                     </div>
@@ -291,6 +290,25 @@
                         </form>
                     </div>
                     <p class="helper-text helper-text--spaced" id="cards-status" role="status"></p>
+                </section>
+
+                <!-- Admin-Only Diagnostic Serial Log Snapshot -->
+                <section class="card card--cards" id="diag-section" hidden>
+                    <div class="card__header card__header--wrap">
+                        <div class="card__title-group">
+                            <h2 class="card__title">Sistem Logları</h2>
+                            <span class="diag-meta mono" id="diag-meta">—</span>
+                        </div>
+                        <div class="diag-actions">
+                            <button type="button" class="btn btn--secondary" id="diag-fetch" disabled>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                                <span>Logları Çek</span>
+                            </button>
+                            <button type="button" class="btn btn--danger-ghost" id="diag-clear">Temizle</button>
+                        </div>
+                    </div>
+                    <pre class="diag-terminal mono" id="diag-output">Henüz sistem logu çekilmedi.</pre>
+                    <p class="helper-text helper-text--spaced" id="diag-status" role="status"></p>
                 </section>
             </div>
 

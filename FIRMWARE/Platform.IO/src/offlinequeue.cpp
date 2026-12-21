@@ -2,6 +2,7 @@
 #include <Preferences.h>
 #include <LittleFS.h>
 #include <esp_partition.h>
+#include <stdlib.h>
 #include "offlinequeue.h"
 #include "firebase.h"
 
@@ -11,8 +12,23 @@ static int readIndex  = 0;
 static int writeIndex = 0;
 static SemaphoreHandle_t queueMutex = NULL;
 static bool photoStorageReady = false;
-constexpr int kPhotoSlots = 2;
+constexpr int kPhotoSlots = 1;
 constexpr size_t kMaxOfflinePhotoBytes = 80 * 1024;
+
+static bool readHeaderLine(File& file, char* buf, size_t maxLen)
+{
+    if (!buf || maxLen < 2) return false;
+    size_t len = 0;
+    while (file.available() > 0 && len + 1 < maxLen)
+    {
+        const int ch = file.read();
+        if (ch < 0 || ch == '\n') break;
+        if (ch == '\r') continue;
+        buf[len++] = static_cast<char>(ch);
+    }
+    buf[len] = '\0';
+    return len > 0;
+}
 
 #define MAX_OFFLINE_LOGS 50  // NVS namespace sınırı ~128 entry; 50 güvenli üst sınır
 
@@ -42,11 +58,13 @@ static char* readPhotoBuffer(int index, size_t& outLen)
     outLen = 0;
     if (!photoStorageReady) return nullptr;
     const String expected = String(index);
+    char header[16]{};
     for (int slot = 0; slot < kPhotoSlots; ++slot)
     {
         File photo = LittleFS.open(slotPath(slot), "r");
         if (!photo) continue;
-        if (photo.readStringUntil('\n') != expected)
+        const bool hasHeader = readHeaderLine(photo, header, sizeof(header));
+        if (!hasHeader || strcmp(header, expected.c_str()) != 0)
         {
             photo.close();
             continue;
@@ -72,6 +90,11 @@ static char* readPhotoBuffer(int index, size_t& outLen)
         }
         const size_t readBytes = photo.readBytes(buf, remaining);
         photo.close();
+        if (readBytes != remaining)
+        {
+            free(buf);
+            return nullptr;
+        }
         buf[readBytes] = '\0';
         outLen = readBytes;
         return buf;
@@ -88,7 +111,9 @@ static void removePhoto(int index)
         const String path = slotPath(slot);
         File photo = LittleFS.open(path, "r");
         if (!photo) continue;
-        const bool match = (photo.readStringUntil('\n') == expected);
+        char header[16]{};
+        const bool match = readHeaderLine(photo, header, sizeof(header)) &&
+                           strcmp(header, expected.c_str()) == 0;
         photo.close();
         if (match)
         {
@@ -107,16 +132,18 @@ static int selectPhotoSlot()
         File file = LittleFS.open(slotPath(slot), "r");
         if (!file)
             return slot;
-        const String header = file.readStringUntil('\n');
+        char header[16]{};
+        const bool hasHeader = readHeaderLine(file, header, sizeof(header));
         file.close();
-        if (header.isEmpty())
+        if (!hasHeader)
             return slot;
-        const int existingIndex = header.toInt();
-        if (existingIndex < readIndex)
+        char* endPtr = nullptr;
+        const long existingIndex = strtol(header, &endPtr, 10);
+        if (endPtr == header || *endPtr != '\0' || existingIndex < readIndex)
             return slot;
         if (existingIndex < oldestIndex)
         {
-            oldestIndex = existingIndex;
+            oldestIndex = static_cast<int>(existingIndex);
             oldestSlot  = slot;
         }
     }
@@ -152,6 +179,14 @@ void initOfflineQueue()
     }
     readIndex  = offlinePrefs.getInt("read",  0);
     writeIndex = offlinePrefs.getInt("write", 0);
+    if (readIndex < 0 || writeIndex < readIndex || (writeIndex - readIndex) > MAX_OFFLINE_LOGS)
+    {
+        Serial.println("[OFFLINE] Bozuk NVS indeksleri sifirlandi");
+        readIndex = 0;
+        writeIndex = 0;
+        offlinePrefs.putInt("read", 0);
+        offlinePrefs.putInt("write", 0);
+    }
     // Initialize only erased storage. Never format an occupied or unrecognized partition.
     photoStorageReady = LittleFS.begin(false);
     if (!photoStorageReady && photoPartitionIsBlank()) photoStorageReady = LittleFS.begin(true);
@@ -262,7 +297,7 @@ OfflineSyncResult trySyncOfflineLogs()
         // Legacy records end with the timestamp and have no optional error suffix.
         const int errorAt = payload.indexOf('|', p2 + 1);
         const String timestamp = errorAt < 0 ? payload.substring(p2 + 1) : payload.substring(p2 + 1, errorAt);
-        uint32_t eventTimestamp = static_cast<uint32_t>(timestamp.toInt());
+        uint32_t eventTimestamp = static_cast<uint32_t>(strtoul(timestamp.c_str(), nullptr, 10));
         const String photoError = errorAt < 0 ? String() : payload.substring(errorAt + 1);
 
         // Legacy uptime values and events recorded before NTP do not identify an event time.
@@ -279,7 +314,7 @@ OfflineSyncResult trySyncOfflineLogs()
         xSemaphoreGive(queueMutex);
         const bool sent = sendLog(status, id, photoBuf, photoLen, eventTimestamp, error);
         if (photoBuf) free(photoBuf);
-        if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(100)) != pdTRUE)
+        if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(1000)) != pdTRUE)
             return sent ? OfflineSyncResult::Synced : OfflineSyncResult::Failed;
         if (sent)
         {

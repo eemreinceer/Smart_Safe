@@ -20,6 +20,13 @@
 
 #include "esp_system.h"
 #include "esp_task_wdt.h"
+#include "esp_ota_ops.h"
+
+// Delay rollback cancellation until runtime tasks stay healthy for 10 seconds.
+extern "C" bool verifyRollbackLater()
+{
+    return true;
+}
 
 namespace {
 const char* resetReasonName(esp_reset_reason_t reason)
@@ -55,7 +62,9 @@ void setup()
     Serial.println("[SETUP] Akilli Guvenlik Kasasi basliyor");
     Serial.println("========================================");
     const esp_reset_reason_t reason = esp_reset_reason();
-    Serial.printf("[SETUP] Reset nedeni: %s (%d)\n", resetReasonName(reason), static_cast<int>(reason));
+    const char* reasonName = resetReasonName(reason);
+    setResetReasonName(reasonName);
+    Serial.printf("[SETUP] Reset nedeni: %s (%d)\n", reasonName, static_cast<int>(reason));
 
     #if SIMULATION_MODE
     Serial.println("[SETUP] SIMULASYON MODU");
@@ -91,8 +100,9 @@ void setup()
 
     if (eventQueue == NULL)
     {
-        Serial.println("[SETUP] eventQueue NULL! Sistem durdu.");
-        while (true);
+        Serial.println("[SETUP] eventQueue NULL! Guvenli reset.");
+        lockSafe();
+        esp_restart();
     }
 
     // ── Task'lar ─────────────────────────────

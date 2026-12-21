@@ -150,7 +150,11 @@ int readRFID(char* outCardInfo, size_t outCardInfoSize, uint32_t& fieldSession)
         s_targetPresent = true;
 
         const String uid = uidBytesToHex(probe.uidBytes, probe.uidSize);
+#if REQUIRE_PROVISIONING
+        Serial.println("[RFID] Kart okundu");
+#else
         Serial.printf("[RFID] 📡 Kart okundu → UID: %s\n", uid.c_str());
+#endif
 
         writeCardInfo(outCardInfo, outCardInfoSize, uid.c_str());
         return 1;

@@ -16,6 +16,7 @@
 #include <Arduino.h>
 #include <cstring>
 #include "esp_task_wdt.h"
+#include "esp_ota_ops.h"
 
 namespace
 {
@@ -26,6 +27,13 @@ void taskRFID(void*)
     esp_task_wdt_add(NULL);
     while (true)
     {
+        if (otaIsModeActive())
+        {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_task_wdt_reset();
+            continue;
+        }
+
         SafeEvent event{};
         char cardInfo[sizeof(event.id)]{};
         const int cardID = readRFID(cardInfo, sizeof(cardInfo), event.rfidFieldSession);
@@ -59,6 +67,13 @@ void taskSecurity(void*)
 
     while (true)
     {
+        if (otaIsModeActive())
+        {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_task_wdt_reset();
+            continue;
+        }
+
         if (xQueueReceive(eventQueue, &event, pdMS_TO_TICKS(8000)) == pdTRUE)
             securityHandleEvent(event);
 
@@ -85,11 +100,30 @@ void taskCloud(void*)
     bool wasConnected = false;
     uint32_t lastCardSyncAt = millis() - kCardSyncMs;
     uint32_t lastLearnPublishAt = millis() - kLearnPublishRetryMs;
+    uint32_t lastOtaPollAt = millis() - kCommandPollMs;
 
     while (true)
     {
         if (otaIsUpdating())
         {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_task_wdt_reset();
+            continue;
+        }
+
+        if (otaIsModeActive())
+        {
+            if (wifiIsConnected() && firebaseIsReady() && millis() - lastOtaPollAt >= kCommandPollMs)
+            {
+                bool otaEnabled = true;
+                const bool checked = checkRemoteOtaEnabled(otaEnabled);
+                lastOtaPollAt = millis();
+                if (checked && !otaEnabled)
+                {
+                    Serial.println("[CLOUD] Admin OTA modunu kapatti; normal moda donuluyor");
+                    otaDisableModeAndRestart();
+                }
+            }
             vTaskDelay(pdMS_TO_TICKS(100));
             esp_task_wdt_reset();
             continue;
@@ -113,7 +147,8 @@ void taskCloud(void*)
         // Öncelik 1: Kilit, güvenlik veya öğrenme durumu değişimlerini beklemeden gönder.
         const bool lockState = isSafeLocked();
         const auto state = getState();
-        const auto securityState = state == STATE_ALARM || state == STATE_LOCKDOWN ? state : STATE_IDLE;
+        const auto securityState = (state == STATE_ALARM || state == STATE_LOCKDOWN || state == STATE_OPEN_WARNING)
+            ? state : STATE_IDLE;
         const uint64_t activeLearnId = cardsActiveLearnRequest();
         const bool changed = lockState != lastPublishedLockState ||
             securityState != lastPublishedSecurityState || activeLearnId != lastPublishedLearnId;
@@ -192,6 +227,21 @@ void taskCloud(void*)
             else if (alarmChecked && !securityHasPendingAudit())
             {
                 esp_task_wdt_reset();
+                bool otaEnabled = false;
+                if (checkRemoteOtaEnabled(otaEnabled) && otaEnabled)
+                {
+                    Serial.println("[CLOUD] Admin Armed OTA modu acildi!");
+                    inhibitUnlocks();
+                    stopAlarm();
+                    setState(STATE_OTA_UPDATE);
+                    xQueueReset(eventQueue);
+                    publishOtaOfflineStatus();
+                    lastOtaPollAt = millis();
+                    otaEnableMode();
+                    esp_task_wdt_reset();
+                    continue;
+                }
+                esp_task_wdt_reset();
                 SafeEvent event{};
                 if (claimRemoteUnlock(event.requestedAtMs))
                 {
@@ -199,6 +249,18 @@ void taskCloud(void*)
                     event.queuedAt = millis();
                     if (xQueueSend(eventQueue, &event, 0) != pdTRUE)
                         Serial.println("[CLOUD] Security queue dolu; uzaktan acma reddedildi");
+                }
+                else if (!securityHasPendingAudit())
+                {
+                    esp_task_wdt_reset();
+                    uint64_t diagRequestId = 0;
+                    if (claimRemoteDiag(diagRequestId))
+                    {
+                        static char diagBuf[2601];
+                        const size_t diagLen = netLogCopyRecent(diagBuf, sizeof(diagBuf));
+                        if (!publishDiagLog(diagRequestId, diagBuf, diagLen))
+                            Serial.println("[CLOUD] Sistem logu gonderilemedi");
+                    }
                 }
             }
             lastPollAt = millis();
@@ -235,7 +297,7 @@ void taskAudit(void*)
     uint32_t lastSyncAt = millis() - kSyncBaseIntervalMs;
     while (true)
     {
-        if (otaIsUpdating())
+        if (otaIsModeActive())
         {
             vTaskDelay(pdMS_TO_TICKS(100));
             esp_task_wdt_reset();
@@ -284,7 +346,8 @@ void taskWifi(void*)
     esp_task_wdt_add(NULL);
     while (true)
     {
-        wifiReconnect();
+        if (!otaIsModeActive())
+            wifiReconnect();
         esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
@@ -294,12 +357,26 @@ void taskSystem(void*)
 {
     esp_task_wdt_add(NULL);
     unsigned long lastReportAt = 0;
+    bool otaValidated = false;
     while (true)
     {
-        securityCheckExpiry();
+        if (!otaValidated && millis() >= 10000)
+        {
+            esp_ota_mark_app_valid_cancel_rollback();
+            otaValidated = true;
+            Serial.println("[OTA] Yeni firmware saglik onayi verildi (rollback iptal)");
+        }
+
+        if (!otaIsModeActive() && securityNeedsExpiryCheck())
+        {
+            SafeEvent expEv{};
+            expEv.type = EVENT_CHECK_EXPIRY;
+            xQueueSend(eventQueue, &expEv, 0);
+        }
+
         const bool wasLocked = isSafeLocked();
         serviceLock();
-        if (isSafeLocked() != wasLocked)
+        if (!otaIsModeActive() && isSafeLocked() != wasLocked)
             notifyCloudUrgent();
 
         if (millis() - lastReportAt >= 5000)

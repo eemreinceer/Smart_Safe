@@ -11,7 +11,9 @@ enum SystemState
     STATE_AUTHORIZED,
     STATE_UNAUTHORIZED,
     STATE_ALARM,
-    STATE_LOCKDOWN
+    STATE_LOCKDOWN,
+    STATE_OPEN_WARNING,
+    STATE_OTA_UPDATE
 };
 
 // ─────────────────────────────────────────────
@@ -24,5 +26,7 @@ enum SystemState
 void        setState    (SystemState newState);
 SystemState getState    ();
 const char* getStateName(SystemState state);
+void        setResetReasonName(const char* reason);
+const char* getResetReasonName();
 
 #endif

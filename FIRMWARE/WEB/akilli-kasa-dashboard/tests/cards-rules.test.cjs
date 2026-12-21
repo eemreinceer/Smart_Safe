@@ -59,6 +59,8 @@ async function run() {
     assert.equal(await status(add('A1B2C3D4', 'OWNER', 1)), 401, 'OWNER name reserved');
     assert.equal(await status(add('A1B2C3D4', 'owner', 1)), 401, 'OWNER name reserved (case)');
     assert.equal(await status(add('A1B2C3D4', 'KART-1', 1)), 401, 'KART-1 reserved');
+    assert.equal(await status(add('A1B2C3D4', '   ', 1)), 401, 'whitespace-only name rejected');
+    assert.equal(await status(add('A1B2C3D4', ' OWNER ', 1)), 401, 'padded reserved name rejected');
     assert.equal(await status(add('A1B2C3D4', 'bad"name', 1)), 401, 'no quotes in names');
     assert.equal(await status(add('A1B2C3D4', 'x'.repeat(25), 1)), 401, 'name max 24');
     assert.equal(await status(add('A1B2C3D4', 42, 1)), 401, 'name must be a string');

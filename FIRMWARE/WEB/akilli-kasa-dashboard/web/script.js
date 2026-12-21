@@ -12,8 +12,6 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 const auth = firebase.auth();
 
-auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-
 // --- DOM Elements ---
 const loginScreen = document.getElementById('login-screen');
 const appContent = document.getElementById('app-content');
@@ -30,6 +28,7 @@ const menuToggle = document.getElementById('menu-toggle');
 const navDashboard = document.getElementById('nav-dashboard');
 const navLogs = document.getElementById('nav-logs');
 const navCards = document.getElementById('nav-cards');
+const navDiag = document.getElementById('nav-diag');
 const userEmailEl = document.getElementById('user-email');
 const userRoleEl = document.getElementById('user-role');
 const themeToggle = document.getElementById('theme-toggle');
@@ -50,6 +49,7 @@ const svgUnlocked = document.getElementById('svg-unlocked');
 const svgUnknown = document.getElementById('svg-unknown');
 const remoteUnlockButton = document.getElementById('remote-unlock');
 const remoteAlarmButton = document.getElementById('remote-alarm');
+const remoteOtaButton = document.getElementById('remote-ota');
 const remoteUnlockStatus = document.getElementById('remote-unlock-status');
 
 const statusBadge = document.getElementById('status-badge');
@@ -71,6 +71,13 @@ const cardUidInput = document.getElementById('card-uid');
 const cardNameInput = document.getElementById('card-name');
 const cardLearnButton = document.getElementById('card-learn');
 const cardLearnStatus = document.getElementById('card-learn-status');
+
+const diagSection = document.getElementById('diag-section');
+const diagMeta = document.getElementById('diag-meta');
+const diagOutput = document.getElementById('diag-output');
+const diagStatus = document.getElementById('diag-status');
+const diagFetchButton = document.getElementById('diag-fetch');
+const diagClearButton = document.getElementById('diag-clear');
 
 const liveClock = document.getElementById('live-clock');
 const currentDate = document.getElementById('current-date');
@@ -147,7 +154,7 @@ function toggleMobileSidebar() {
 if (menuToggle) menuToggle.addEventListener('click', toggleMobileSidebar);
 if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
-const navItems = [navDashboard, navLogs, navCards].filter(Boolean);
+const navItems = [navDashboard, navLogs, navCards, navDiag].filter(Boolean);
 navItems.forEach((link) => {
     link.addEventListener('click', () => {
         navItems.forEach(item => item.classList && item.classList.remove('sidebar__link--active'));
@@ -206,6 +213,11 @@ if (confirmOverlay) {
 function closeImageModal() {
     if (imageModalOverlay && imageModalOverlay.classList) imageModalOverlay.classList.remove('active');
     if (imageModalOverlay && imageModalOverlay.setAttribute) imageModalOverlay.setAttribute('aria-hidden', 'true');
+    if (zoomedImage) {
+        if (typeof zoomedImage.removeAttribute === 'function') zoomedImage.removeAttribute('src');
+        else zoomedImage.src = '';
+    }
+    if (zoomedCaption) zoomedCaption.textContent = '';
 }
 
 if (imageModalClose) imageModalClose.addEventListener('click', closeImageModal);
@@ -236,33 +248,63 @@ function formatLoginError(err) {
     return 'Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.';
 }
 
+function showLoginView() {
+    if (loginScreen.classList) loginScreen.classList.remove('is-hidden');
+    if (appContent.classList) appContent.classList.add('is-hidden');
+    loginScreen.style.setProperty('display', 'flex', 'important');
+    appContent.style.setProperty('display', 'none', 'important');
+}
+
+function showAppView() {
+    if (loginScreen.classList) loginScreen.classList.add('is-hidden');
+    if (appContent.classList) appContent.classList.remove('is-hidden');
+    loginScreen.style.setProperty('display', 'none', 'important');
+    appContent.style.setProperty('display', 'flex', 'important');
+}
+
 auth.onAuthStateChanged((user) => {
     if (user) {
-        loginScreen.style.setProperty('display', 'none', 'important');
-        appContent.style.setProperty('display', 'flex', 'important');
         if (loginError) loginError.textContent = '';
-        if (userEmailEl) userEmailEl.textContent = user.email || '—';
-        if (userRoleEl) {
-            userRoleEl.textContent = '…';
-            userRoleEl.className = 'role-badge';
-        }
-        startDashboard();
-        user.getIdTokenResult().then(({ claims }) => {
+        user.getIdTokenResult(true).then(({ claims }) => {
             if (auth.currentUser !== user) return;
-            canRemoteUnlock = claims.admin === true;
-            isAdmin = claims.admin === true;
+            const hasAdmin = claims && claims.admin === true;
+            const hasOperator = claims && claims.operator === true;
+            if (!hasAdmin && !hasOperator) {
+                if (loginError) loginError.textContent = 'Bu hesabın panel görüntüleme yetkisi yok.';
+                showLoginView();
+                stopDashboard();
+                const res = auth.signOut();
+                if (res && typeof res.catch === 'function') res.catch(() => {});
+                return;
+            }
+            showAppView();
+            if (userEmailEl) userEmailEl.textContent = user.email || '—';
+            startDashboard();
+            canRemoteUnlock = hasAdmin;
+            isAdmin = hasAdmin;
             if (userRoleEl) {
                 userRoleEl.textContent = isAdmin ? 'Admin' : 'Operatör';
                 userRoleEl.className = isAdmin ? 'role-badge role-badge--admin' : 'role-badge';
             }
             updateRemoteUnlockButton();
             updateRemoteAlarmButton();
+            updateRemoteOtaButton();
             updateCardsAdmin();
-            if (isAdmin) attachLearnedListener();
-        }).catch(() => {});
+            updateDiagAdmin();
+            if (isAdmin) {
+                attachLearnedListener();
+                attachDiagListener();
+            }
+        }).catch(() => {
+            if (auth.currentUser !== user) return;
+            if (loginError) loginError.textContent = 'Oturum yetkileri doğrulanamadı. Lütfen tekrar giriş yapın.';
+            showLoginView();
+            stopDashboard();
+            const res = auth.signOut();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+        });
     } else {
-        loginScreen.style.setProperty('display', 'flex', 'important');
-        appContent.style.setProperty('display', 'none', 'important');
+        showLoginView();
         closeMobileSidebar();
         resolveConfirm(false);
         closeImageModal();
@@ -278,10 +320,12 @@ loginForm.addEventListener('submit', async (e) => {
         loginBtn.textContent = 'Giriş yapılıyor...';
     }
     try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
         await auth.signInWithEmailAndPassword(loginEmail.value.trim(), loginPass.value);
     } catch (err) {
         if (loginError) loginError.textContent = formatLoginError(err);
     } finally {
+        loginPass.value = '';
         if (loginBtn) {
             loginBtn.disabled = false;
             loginBtn.textContent = 'Giriş Yap';
@@ -289,7 +333,13 @@ loginForm.addEventListener('submit', async (e) => {
     }
 });
 
-btnLogout.addEventListener('click', (e) => { e.preventDefault(); auth.signOut(); });
+btnLogout.addEventListener('click', (e) => {
+    e.preventDefault();
+    const res = auth.signOut();
+    if (res && typeof res.catch === 'function') {
+        res.catch(() => showToast('Çıkış yapılırken bir hata oluştu.', 'error'));
+    }
+});
 
 // --- DASHBOARD CORE ---
 let statusRef = null;
@@ -303,6 +353,9 @@ let statusError = '';
 let canRemoteUnlock = false;
 let remoteUnlockPending = false;
 let remoteAlarmPending = false;
+let remoteOtaPending = false;
+let diagPending = false;
+let diagRef = null;
 const HEARTBEAT_TIMEOUT_SECONDS = 180;
 const MAX_MANAGED_CARDS = 10;
 const LEARN_WINDOW_MS = 30000;
@@ -310,7 +363,7 @@ const LEARN_RESPONSE_TIMEOUT_MS = LEARN_WINDOW_MS + 17000;
 let pendingLearnId = null;
 let cardsLoaded = false;
 const CARD_UID_PATTERN = /^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/;
-const CARD_NAME_PATTERN = /^[A-Za-z0-9 _.-]{1,24}$/;
+const CARD_NAME_PATTERN = /^[A-Za-z0-9_.-]([A-Za-z0-9 _.-]{0,22}[A-Za-z0-9_.-])?$/;
 let cardsRef = null;
 let learnedRef = null;
 let managedCards = {};
@@ -357,9 +410,8 @@ function startDashboard() {
         renderCards();
     });
 
-    // SON 10 KAYIT İÇİN KESİN KOMUT
-    // REST push keys preserve arrival order, including events without a valid RTC timestamp.
-    logsRef = db.ref('/safe_001/logs').orderByKey().limitToLast(10);
+    // Server-enforced arrival time prevents a compromised device key from blinding limitToLast(10).
+    logsRef = db.ref('/safe_001/logs').orderByChild('received_at').limitToLast(10);
     logsRef.on('value', (snapshot) => {
         console.log("Log güncellendi, kayıt sayısı:", snapshot.numChildren());
         updateLogs(snapshot);
@@ -380,8 +432,17 @@ function stopDashboard() {
     if (logsRef) logsRef.off();
     if (cardsRef) cardsRef.off();
     if (learnedRef) learnedRef.off();
+    if (diagRef) diagRef.off();
     cardsRef = null;
     learnedRef = null;
+    diagRef = null;
+    diagPending = false;
+    if (diagSection) diagSection.hidden = true;
+    if (navDiag) navDiag.hidden = true;
+    if (diagOutput) diagOutput.textContent = 'Henüz sistem logu çekilmedi.';
+    if (diagMeta) diagMeta.textContent = '—';
+    if (diagStatus) diagStatus.textContent = '';
+    if (diagFetchButton) diagFetchButton.disabled = true;
     if (learnTimer) clearTimeout(learnTimer);
     learnTimer = null;
     pendingLearnId = null;
@@ -409,7 +470,11 @@ function stopDashboard() {
     canRemoteUnlock = false;
     remoteUnlockPending = false;
     remoteAlarmPending = false;
+    remoteOtaPending = false;
     remoteUnlockStatus.textContent = '';
+    if (loginPass) loginPass.value = '';
+    if (loginEmail) loginEmail.value = '';
+    closeImageModal();
     if (userEmailEl) userEmailEl.textContent = '—';
     if (userRoleEl) {
         userRoleEl.textContent = '—';
@@ -502,12 +567,16 @@ function updateUI(data) {
         updateCardSync();
         updateRemoteUnlockButton();
         updateRemoteAlarmButton();
+        updateRemoteOtaButton();
+        updateCardLearnButton();
+        updateDiagFetchButton();
         return;
     }
 
     const lastSeen = Number.isFinite(data.heartbeat_ms) ? data.heartbeat_ms / 1000 : data.last_seen;
     const age = Date.now() / 1000 - lastSeen;
-    const deviceOnline = data.is_online === true && Number.isFinite(lastSeen) &&
+    const isOtaState = data.state === 'OTA_UPDATE';
+    const deviceOnline = !isOtaState && data.is_online === true && Number.isFinite(lastSeen) &&
         age >= -30 && age < HEARTBEAT_TIMEOUT_SECONDS;
 
     const sidebarDotEl = document.getElementById('sidebar-dot');
@@ -517,7 +586,8 @@ function updateUI(data) {
         statusBadge.className = 'topbar__status-pill online';
         statusText.textContent = 'Sistem Çevrimiçi';
         deviceStatusText.textContent = data.state === 'LOCKDOWN' ? 'Lockdown aktif' :
-            data.state === 'ALARM' ? 'Alarm aktif' : 'Çevrimiçi';
+            data.state === 'ALARM' ? 'Alarm aktif' :
+            data.state === 'OPEN_WARNING' ? 'Kilit açık unutuldu' : 'Çevrimiçi';
         if (sidebarStatusText) sidebarStatusText.textContent = 'Çevrimiçi';
         if (sidebarDotEl) {
             sidebarDotEl.classList.add('online');
@@ -525,6 +595,18 @@ function updateUI(data) {
         }
         setLock(typeof data.is_locked === 'boolean' ? data.is_locked : null, data.state);
         updateTelemetry(data, true);
+    } else if (isOtaState) {
+        isOnline = false;
+        statusBadge.className = 'topbar__status-pill offline';
+        statusText.textContent = 'OTA Güncelleme Modu';
+        deviceStatusText.textContent = 'OTA güncelleme modu — erişim kilitli';
+        if (sidebarStatusText) sidebarStatusText.textContent = 'OTA Modu';
+        if (sidebarDotEl) {
+            sidebarDotEl.classList.remove('online');
+            sidebarDotEl.classList.add('offline');
+        }
+        setLock(null);
+        updateTelemetry(null, false);
     } else {
         isOnline = false;
         statusBadge.className = 'topbar__status-pill offline';
@@ -541,6 +623,9 @@ function updateUI(data) {
     updateCardSync();
     updateRemoteUnlockButton();
     updateRemoteAlarmButton();
+    updateRemoteOtaButton();
+    updateCardLearnButton();
+    updateDiagFetchButton();
 }
 
 function updateCardSync() {
@@ -548,9 +633,11 @@ function updateCardSync() {
     sync.textContent = 'Cihazdan kalıcı kayıt teyidi bekleniyor.';
     if (!cardsLoaded || !isOnline || !lastStatusData?.cards_saved) return;
     try {
-        const saved = JSON.parse(lastStatusData.cards_saved) ?? {};
+        const saved = JSON.parse(lastStatusData.cards_saved);
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return;
         const keys = Object.keys(managedCards);
-        if (keys.length === Object.keys(saved).length && keys.every(uid => saved[uid] === managedCards[uid])) {
+        if (keys.length === Object.keys(saved).length &&
+            keys.every(uid => Object.prototype.hasOwnProperty.call(saved, uid) && saved[uid] === managedCards[uid])) {
             sync.textContent = 'Cihaz son bildiriminde kart listesini NVS’de doğruladı.';
         }
     } catch { /* Unknown firmware format cannot confirm persistence. */ }
@@ -563,14 +650,125 @@ function updateRemoteUnlockButton() {
     if (label) label.textContent = isUnlocked ? 'Kasayı Kilitle' : 'Uzaktan Kilidi Aç';
     remoteUnlockButton.disabled = !canRemoteUnlock || !isOnline || remoteUnlockPending ||
         lastStatusData?.remote_unlock !== true || typeof lastStatusData?.is_locked !== 'boolean' ||
-        lastStatusData?.state === 'LOCKDOWN' || lastStatusData?.state === 'ALARM';
+        lastStatusData?.state === 'LOCKDOWN' || lastStatusData?.state === 'ALARM' ||
+        lastStatusData?.state === 'OTA_UPDATE';
 }
 
 function updateRemoteAlarmButton() {
     if (!remoteAlarmButton) return;
     remoteAlarmButton.hidden = !isAdmin;
     remoteAlarmButton.disabled = !isAdmin || !isOnline || remoteAlarmPending ||
-        lastStatusData?.state === 'ALARM';
+        lastStatusData?.state === 'ALARM' || lastStatusData?.state === 'OTA_UPDATE';
+}
+
+function updateRemoteOtaButton() {
+    if (!remoteOtaButton) return;
+    const isOtaState = lastStatusData?.state === 'OTA_UPDATE';
+    const label = remoteOtaButton.querySelector('span');
+    if (label) label.textContent = isOtaState ? 'OTA Modunu Kapat' : 'OTA Modunu Aç';
+    remoteOtaButton.hidden = !isAdmin;
+    remoteOtaButton.disabled = !isAdmin || remoteOtaPending ||
+        (!isOtaState && (!isOnline || lastStatusData?.state === 'ALARM' || lastStatusData?.state === 'LOCKDOWN'));
+}
+
+function updateCardLearnButton() {
+    if (!cardLearnButton) return;
+    if (pendingLearnId) {
+        cardLearnButton.disabled = true;
+        return;
+    }
+    cardLearnButton.disabled = !isAdmin || !isOnline ||
+        lastStatusData?.state === 'ALARM' || lastStatusData?.state === 'LOCKDOWN' ||
+        lastStatusData?.state === 'OTA_UPDATE';
+}
+
+function updateDiagFetchButton() {
+    if (!diagFetchButton) return;
+    diagFetchButton.disabled = !isAdmin || !isOnline || diagPending ||
+        lastStatusData?.state === 'OTA_UPDATE';
+}
+
+function updateDiagAdmin() {
+    if (diagSection) diagSection.hidden = !isAdmin;
+    if (navDiag) navDiag.hidden = !isAdmin;
+    updateDiagFetchButton();
+}
+
+function attachDiagListener() {
+    if (diagRef) diagRef.off();
+    diagRef = db.ref('/safe_001/diag/log');
+    diagRef.on('value', (snapshot) => {
+        const entry = snapshot.val();
+        if (!entry || typeof entry.text !== 'string') {
+            if (diagOutput) diagOutput.textContent = 'Henüz sistem logu çekilmedi.';
+            if (diagMeta) diagMeta.textContent = '—';
+            return;
+        }
+        if (diagOutput) diagOutput.textContent = entry.text || '(Boş log)';
+        if (diagMeta) {
+            diagMeta.textContent = Number.isFinite(entry.at)
+                ? new Date(entry.at).toLocaleString('tr-TR')
+                : '—';
+        }
+        if (diagPending) {
+            diagPending = false;
+            if (diagStatus) diagStatus.textContent = 'Son seri monitör logları güncellendi.';
+            updateDiagFetchButton();
+        }
+    }, (error) => {
+        if (diagStatus) diagStatus.textContent = 'Sistem logları okunamadı (admin yetkisi gerekir).';
+        console.error('Diag log okuma hatası:', error.code);
+    });
+}
+
+if (diagFetchButton) {
+    diagFetchButton.addEventListener('click', async () => {
+        if (diagFetchButton.disabled || !isAdmin) return;
+        const user = auth.currentUser;
+        diagPending = true;
+        updateDiagFetchButton();
+        if (diagStatus) diagStatus.textContent = 'Cihazdan seri monitör logu isteniyor…';
+        try {
+            const [connected, offset] = await Promise.all([
+                db.ref('.info/connected').once('value'),
+                db.ref('.info/serverTimeOffset').once('value')
+            ]);
+            if (auth.currentUser !== user) return;
+            if (connected.val() !== true || !Number.isFinite(offset.val())) {
+                if (diagStatus) diagStatus.textContent = 'Firebase bağlantısı hazır değil.';
+                diagPending = false;
+                updateDiagFetchButton();
+                return;
+            }
+            const issuedAt = Math.round(Date.now() + offset.val());
+            await db.ref('/safe_001/control/diag').set(issuedAt);
+            if (auth.currentUser === user) {
+                if (diagStatus) diagStatus.textContent = 'İstek gönderildi, cihazın yanıtı bekleniyor…';
+                showToast('Sistem logu istendi.', 'success');
+            }
+        } catch {
+            if (auth.currentUser === user) {
+                diagPending = false;
+                if (diagStatus) diagStatus.textContent = 'Log isteği reddedildi.';
+                showToast('Log isteği kabul edilmedi.', 'error');
+                updateDiagFetchButton();
+            }
+        }
+    });
+}
+
+if (diagClearButton) {
+    diagClearButton.addEventListener('click', async () => {
+        if (!isAdmin || !diagRef || typeof diagRef.remove !== 'function') return;
+        try {
+            await diagRef.remove();
+            if (diagOutput) diagOutput.textContent = 'Henüz sistem logu çekilmedi.';
+            if (diagMeta) diagMeta.textContent = '—';
+            if (diagStatus) diagStatus.textContent = 'Sistem logu temizlendi.';
+        } catch {
+            if (diagStatus) diagStatus.textContent = 'Log temizleme reddedildi.';
+        }
+    });
 }
 
 remoteUnlockButton.addEventListener('click', async () => {
@@ -602,7 +800,7 @@ remoteUnlockButton.addEventListener('click', async () => {
             return;
         }
         // Capture the time now so an SDK write delayed offline cannot become a fresh request.
-        const issuedAt = Date.now() + offset.val();
+        const issuedAt = Math.round(Date.now() + offset.val());
         await db.ref('/safe_001/control/unlock').set(issuedAt);
         if (auth.currentUser === user) {
             remoteUnlockStatus.textContent = 'İstek gönderildi. Sonucu olay kayıtlarından kontrol et.';
@@ -637,14 +835,18 @@ if (remoteAlarmButton) {
         updateRemoteAlarmButton();
         remoteUnlockStatus.textContent = 'Alarm komutu gönderiliyor…';
         try {
-            const connected = await db.ref('.info/connected').once('value');
+            const [connected, offset] = await Promise.all([
+                db.ref('.info/connected').once('value'),
+                db.ref('.info/serverTimeOffset').once('value')
+            ]);
             if (auth.currentUser !== user) return;
-            if (connected.val() !== true) {
+            if (connected.val() !== true || !Number.isFinite(offset.val())) {
                 remoteUnlockStatus.textContent = 'Firebase bağlantısı hazır değil.';
                 showToast('Firebase bağlantısı hazır değil.', 'error');
                 return;
             }
-            await db.ref('/safe_001/control/alarm').set('TRIGGER');
+            const issuedAt = Math.round(Date.now() + offset.val());
+            await db.ref('/safe_001/control/alarm').set(issuedAt);
             if (auth.currentUser === user) {
                 remoteUnlockStatus.textContent = 'Alarm komutu gönderildi.';
                 showToast('Alarm komutu cihaza iletildi.', 'success');
@@ -658,6 +860,53 @@ if (remoteAlarmButton) {
             if (auth.currentUser === user) {
                 remoteAlarmPending = false;
                 updateRemoteAlarmButton();
+            }
+        }
+    });
+}
+
+if (remoteOtaButton) {
+    remoteOtaButton.addEventListener('click', async () => {
+        if (remoteOtaButton.disabled) return;
+        const closing = lastStatusData?.state === 'OTA_UPDATE';
+        const confirmed = await showConfirmModal({
+            title: closing ? 'OTA Güncelleme Modunu Kapat' : 'OTA Güncelleme Modunu Aç',
+            description: closing
+                ? 'OTA güncelleme modu kapatılacak ve cihaz kilitli halde normal çevrimiçi moda yeniden başlatılacak. Devam etmek istiyor musun?'
+                : 'Cihaz OTA güncelleme moduna geçecek; çevrimdışı görünecek ve OWNER dahil tüm kart/kilit erişimi sen kapatana kadar kilitli kalacak. Devam etmek istiyor musun?',
+            confirmLabel: closing ? 'OTA Modunu Kapat' : 'OTA Modunu Aç',
+            danger: !closing
+        });
+        if (!confirmed) return;
+
+        const user = auth.currentUser;
+        remoteOtaPending = true;
+        updateRemoteOtaButton();
+        remoteUnlockStatus.textContent = closing ? 'OTA modu kapatılıyor…' : 'OTA modu açılıyor…';
+        try {
+            const connected = await db.ref('.info/connected').once('value');
+            if (auth.currentUser !== user) return;
+            if (connected.val() !== true) {
+                remoteUnlockStatus.textContent = 'Firebase bağlantısı hazır değil.';
+                showToast('Firebase bağlantısı hazır değil.', 'error');
+                return;
+            }
+            await db.ref('/safe_001/control/ota').set(!closing);
+            if (auth.currentUser === user) {
+                remoteUnlockStatus.textContent = closing
+                    ? 'OTA modu kapatma isteği gönderildi; cihaz yeniden başlatılıyor.'
+                    : 'OTA modu istendi. Cihaz çevrimdışına geçince yüklemeyi başlatın.';
+                showToast(closing ? 'OTA modu kapatılıyor.' : 'OTA modu açma isteği gönderildi.', 'success');
+            }
+        } catch {
+            if (auth.currentUser === user) {
+                remoteUnlockStatus.textContent = 'OTA komutu reddedildi.';
+                showToast('OTA komutu kabul edilmedi.', 'error');
+            }
+        } finally {
+            if (auth.currentUser === user) {
+                remoteOtaPending = false;
+                updateRemoteOtaButton();
             }
         }
     });
@@ -683,6 +932,10 @@ function attachLearnedListener() {
         cardUidInput.value = learned.uid;
         cardLearnStatus.textContent = 'Kart yakalandı: ' + learned.uid + ' — ad verip Ekle\'ye bas.';
         showToast('Kart yakalandı: ' + learned.uid, 'success');
+        if (learnedRef && typeof learnedRef.remove === 'function') {
+            const rem = learnedRef.remove();
+            if (rem && typeof rem.catch === 'function') rem.catch(() => {});
+        }
         cardNameInput.focus();
     }, (error) => {
         console.error('Yakalanan kart okuma hatası:', error.code);
@@ -735,7 +988,7 @@ function cardUpdates(cards, slots, uid, name) {
     const assigned = new Set();
     for (let i = 0; i < MAX_MANAGED_CARDS; i++) {
         const key = 's' + i;
-        if (desired.has(slots[key])) assigned.add(slots[key]);
+        if (desired.has(slots[key]) && !assigned.has(slots[key])) assigned.add(slots[key]);
         else free.push(key);
     }
     for (const id of desired) {
@@ -830,7 +1083,7 @@ cardLearnButton.addEventListener('click', async () => {
             showToast('Firebase bağlantısı hazır değil.', 'error');
             return;
         }
-        requestId = Date.now() + offset.val();
+        requestId = Math.round(Date.now() + offset.val());
         pendingLearnId = requestId;
         learnTimer = setTimeout(() => {
             pendingLearnId = null;
@@ -848,7 +1101,7 @@ cardLearnButton.addEventListener('click', async () => {
             showToast('Öğrenme isteği reddedildi.', 'error');
         }
     } finally {
-        if (auth.currentUser === user && !pendingLearnId) cardLearnButton.disabled = false;
+        if (auth.currentUser === user && !pendingLearnId) updateCardLearnButton();
     }
 });
 
@@ -880,10 +1133,12 @@ function setLock(locked, state) {
         svgUnlocked.style.display = 'none';
         if (svgUnknown) svgUnknown.style.display = 'none';
     } else {
-        lockSub.textContent = 'Son sürgü komutu açık';
-        lockText.className = 'lock-display__text unlocked';
-        lockBadge.className = 'card__badge unlocked';
-        lockRing.className = 'lock-ring unlocked';
+        const openWarn = state === 'OPEN_WARNING';
+        lockSub.textContent = openWarn ? 'Kilit açık unutuldu — lütfen kilitleyin' : 'Son sürgü komutu açık';
+        lockText.className = openWarn ? 'lock-display__text warning' : 'lock-display__text unlocked';
+        lockBadge.textContent = openWarn ? 'AÇIK UNUTULDU' : 'AÇIK';
+        lockBadge.className = openWarn ? 'card__badge warning' : 'card__badge unlocked';
+        lockRing.className = openWarn ? 'lock-ring warning' : 'lock-ring unlocked';
         svgLocked.style.display = 'none';
         svgUnlocked.style.display = 'block';
         if (svgUnknown) svgUnknown.style.display = 'none';

@@ -25,6 +25,7 @@ function reference(key) {
         on(event, value, error) { listeners.set(key, { value, error }); },
         off() { detached.push(key); listeners.delete(key); },
         orderByKey() { return reference(key + ':order=key'); },
+        orderByChild(field) { return reference(key + ':order=' + field); },
         limitToLast(count) { return reference(key + ':limit=' + count); }
     };
 }
@@ -51,7 +52,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/script.js'), 'utf8'
 const text = id => element(id).textContent;
 const statusText = () => text('status-badge.topbar__status-text');
 const statusListener = () => listeners.get('/safe_001/status');
-const logsKey = '/safe_001/logs:order=key:limit=10';
+const logsKey = '/safe_001/logs:order=received_at:limit=10';
 const status = data => statusListener().value({ val: () => data });
 
 context.startDashboard();
@@ -128,6 +129,11 @@ assert.equal(element('remote-unlockspan').textContent, 'Uzaktan Kilidi Aç');
 status({ ...ready, is_locked: false });
 assert.equal(unlockButton.disabled, false, 'admins can also lock when unlocked');
 assert.equal(element('remote-unlockspan').textContent, 'Kasayı Kilitle');
+status({ ...ready, is_locked: false, state: 'OPEN_WARNING' });
+assert.equal(text('device-status-text'), 'Kilit açık unutuldu');
+assert.equal(text('lock-badge'), 'AÇIK UNUTULDU');
+assert.equal(unlockButton.disabled, false, 'open-lock warning must not block remote locking');
+assert.equal(element('remote-unlockspan').textContent, 'Kasayı Kilitle');
 status({ ...ready, is_locked: undefined });
 assert.equal(unlockButton.disabled, true, 'unknown lock state disables toggle button');
 status({ ...ready, is_locked: false, state: 'LOCKDOWN' });
@@ -148,10 +154,32 @@ assert.equal(text('last-method-text'), 'Uzaktan Kilitleme');
 emitLogs([{ event: 'AUTHORIZED', method: 'LOCK:OWNER', timestamp: 1700000000 }]);
 assert.equal(text('last-method-text'), 'OWNER · Kilitledi');
 const alarmButton = element('remote-alarm');
+const otaButton = element('remote-ota');
+const learnButton = element('card-learn');
+const diagSection = element('diag-section');
+const diagFetch = element('diag-fetch');
 assert.equal(alarmButton.hidden, false, 'admins see alarm button');
 assert.equal(alarmButton.disabled, true, 'alarm button disabled while alarm is already active');
+assert.equal(otaButton.hidden, false, 'admins see OTA button');
+assert.equal(otaButton.disabled, true, 'OTA button disabled while alarm is active');
+assert.equal(learnButton.disabled, true, 'learn button disabled while alarm is active');
+vm.runInContext('updateDiagAdmin()', context);
+assert.equal(diagSection.hidden, false, 'admins see diagnostic logs section');
 status(ready);
 assert.equal(alarmButton.disabled, false, 'alarm button enabled for online admin when idle');
+assert.equal(otaButton.disabled, false, 'OTA button enabled for online admin when idle');
+assert.equal(learnButton.disabled, false, 'learn button enabled for online admin when idle');
+assert.equal(diagFetch.disabled, false, 'diag fetch enabled for online admin');
+status({ ...ready, is_online: false, state: 'OTA_UPDATE' });
+assert.equal(statusText(), 'OTA Güncelleme Modu');
+assert.equal(text('device-status-text'), 'OTA güncelleme modu — erişim kilitli');
+assert.equal(text('lock-text'), 'BİLİNMİYOR');
+assert.equal(unlockButton.disabled, true);
+assert.equal(alarmButton.disabled, true);
+assert.equal(otaButton.disabled, false, 'admin can close OTA mode at any time');
+assert.equal(element('remote-otaspan').textContent, 'OTA Modunu Kapat');
+assert.equal(learnButton.disabled, true);
+assert.equal(diagFetch.disabled, true, 'diag fetch disabled during OTA mode');
 status({ ...ready, remote_unlock: false });
 assert.equal(unlockButton.disabled, true, 'firmware must advertise support');
 status({ is_online: true, is_locked: true, last_seen: Math.floor(Date.now() / 1000) - 181 });
@@ -173,9 +201,14 @@ assert.equal(intervals.size, 2, 'restarting must not duplicate timers');
 assert.equal(listeners.size, 3, 'restarting must not duplicate listeners (status, logs, cards)');
 assert.ok(detached.includes(logsKey), 'detach the actual ordered and limited query');
 assert.equal(statusText(), 'Cihaz verisi bekleniyor', 'previous account state is cleared');
+element('login-password').value = 'secret123';
 context.stopDashboard();
 assert.equal(intervals.size, 0);
 assert.equal(listeners.size, 0);
+assert.equal(element('login-password').value, '', 'logout clears password field');
 assert.equal(unlockButton.hidden, true, 'logout hides admin controls');
 assert.equal(alarmButton.hidden, true, 'logout hides alarm button');
-console.log('PASS: permissions, unknown lock state, heartbeat, telemetry, sidebar dot, account reset, listener cleanup, remote unlock & alarm availability, cards listener');
+assert.equal(otaButton.hidden, true, 'logout hides OTA button');
+assert.equal(diagSection.hidden, true, 'logout hides diagnostic logs section');
+assert.equal(text('diag-output'), 'Henüz sistem logu çekilmedi.');
+console.log('PASS: permissions, unknown lock state, heartbeat, telemetry, sidebar dot, OTA mode, diag logs, password cleanup, listener cleanup, remote controls & cards listener');

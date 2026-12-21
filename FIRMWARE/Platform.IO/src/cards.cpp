@@ -112,8 +112,13 @@ CardMatch cardsLookup(const char* uid, char* label, size_t labelSize)
     {
         if (strcasecmp(uid, local[i].uid) == 0)
         {
-            if (label) snprintf(label, labelSize, "%s",
-                                strcasecmp(local[i].name, "REMOTE") == 0 ? "RFID" : local[i].name);
+            const char* rawName = local[i].name;
+            const bool reserved = strcasecmp(rawName, "REMOTE") == 0 ||
+                                  strcasecmp(rawName, "OWNER") == 0 ||
+                                  strcasecmp(rawName, "KART-1") == 0 ||
+                                  strncasecmp(rawName, "LOCK:", 5) == 0 ||
+                                  strncasecmp(rawName, "UID:", 4) == 0;
+            if (label) snprintf(label, labelSize, "%s", reserved ? "RFID" : rawName);
             return CARD_MANAGED;
         }
     }
@@ -152,7 +157,7 @@ bool cardsReplaceManaged(const ManagedCard* cards, size_t count)
         s_count = valid;
     }
     portEXIT_CRITICAL(&s_cardsMux);
-    if (!changed && s_persisted) return valid == count;
+    if (!changed && s_persisted) return true;
 
     s_persisted = false;
     snapshot.count = static_cast<uint8_t>(valid);
@@ -167,14 +172,16 @@ bool cardsReplaceManaged(const ManagedCard* cards, size_t count)
                   prefs.putUChar(kNvsCountKey, 0) == 1;
     prefs.end();
     if (!s_persisted) Serial.println("[CARDS] NVS dogrulanamadi; tekrar denenecek");
-    return s_persisted && valid == count;
+    return s_persisted;
 }
 
 void cardsStartLearn(uint32_t durationMs, uint64_t requestId)
 {
+    unsigned long deadline = millis() + durationMs;
+    if (deadline == 0) deadline = 1;
     portENTER_CRITICAL(&s_cardsMux);
     s_learnRequestId = requestId;
-    s_learnUntil     = millis() + durationMs;
+    s_learnUntil     = deadline;
     s_learnedPending = false;
     portEXIT_CRITICAL(&s_cardsMux);
 }

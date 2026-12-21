@@ -7,6 +7,7 @@
 #define EVENT_REMOTE_ALARM 3
 #define EVENT_REMOTE_UNLOCK 4
 #define EVENT_START_LEARN   5
+#define EVENT_CHECK_EXPIRY  6
 
 // ─── Olay Yapısı ─────────────────────────────
 struct SafeEvent

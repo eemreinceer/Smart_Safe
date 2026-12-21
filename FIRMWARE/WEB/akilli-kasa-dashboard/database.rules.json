@@ -6,27 +6,97 @@
       "status": {
         ".read": "auth != null && (auth.token.admin == true || auth.token.operator == true)",
         ".write": "auth != null && auth.token.device_id == 'safe_001'",
-        ".validate": "newData.hasChildren(['is_online', 'is_locked', 'last_seen'])"
+        ".validate": "newData.hasChildren(['is_online', 'is_locked', 'last_seen'])",
+        "is_online": {
+          ".validate": "newData.isBoolean()"
+        },
+        "is_locked": {
+          ".validate": "newData.isBoolean()"
+        },
+        "last_seen": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "heartbeat_ms": {
+          ".validate": "newData.isNumber() && newData.val() == now"
+        },
+        "remote_unlock": {
+          ".validate": "newData.isBoolean()"
+        },
+        "learn_ready": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "cards_saved": {
+          ".validate": "newData.isString() && newData.val().length <= 1024"
+        },
+        "ip": {
+          ".validate": "newData.isString() && newData.val().length <= 45"
+        },
+        "wifi_rssi_dbm": {
+          ".validate": "newData.isNumber() && newData.val() >= -120 && newData.val() <= 0"
+        },
+        "uptime_s": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "freeHeap": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "state": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "firmware": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "reset_reason": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "$other": {
+          ".validate": false
+        }
       },
       "logs": {
         ".read": "auth != null && (auth.token.admin == true || auth.token.operator == true)",
+        ".indexOn": ["received_at"],
         "$logId": {
           ".write": "auth != null && auth.token.device_id == 'safe_001' && !data.exists()",
-          ".validate": "newData.hasChildren(['event', 'method', 'timestamp']) && newData.child('event').isString() && (newData.child('event').val() == 'AUTHORIZED' || newData.child('event').val() == 'UNAUTHORIZED') && newData.child('method').isString() && newData.child('method').val().length <= 32 && newData.child('timestamp').isNumber()"
+          ".validate": "newData.hasChildren(['event', 'method', 'timestamp', 'received_at'])",
+          "event": {
+            ".validate": "newData.isString() && (newData.val() == 'AUTHORIZED' || newData.val() == 'UNAUTHORIZED')"
+          },
+          "method": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "received_at": {
+            ".validate": "newData.isNumber() && newData.val() == now"
+          },
+          "state": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "photo_base64": {
+            ".validate": "newData.isString() && newData.val().length <= 150000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+          },
+          "photo_error": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "cards": {
         ".read": "auth != null && (auth.token.device_id == 'safe_001' || auth.token.admin == true || auth.token.operator == true)",
         "$uid": {
           ".write": "auth != null && auth.token.admin == true",
-          ".validate": "$uid.matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9 _.-]{1,24}$/) && newData.val().toUpperCase() != 'OWNER' && newData.val().toUpperCase() != 'KART-1' && newData.val().toUpperCase() != 'REMOTE' && (newData.parent().parent().child('cardSlots/s0').val() == $uid || newData.parent().parent().child('cardSlots/s1').val() == $uid || newData.parent().parent().child('cardSlots/s2').val() == $uid || newData.parent().parent().child('cardSlots/s3').val() == $uid || newData.parent().parent().child('cardSlots/s4').val() == $uid || newData.parent().parent().child('cardSlots/s5').val() == $uid || newData.parent().parent().child('cardSlots/s6').val() == $uid || newData.parent().parent().child('cardSlots/s7').val() == $uid || newData.parent().parent().child('cardSlots/s8').val() == $uid || newData.parent().parent().child('cardSlots/s9').val() == $uid)"
+          ".validate": "$uid.matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_.-]([A-Za-z0-9 _.-]{0,22}[A-Za-z0-9_.-])?$/) && newData.val().toUpperCase() != 'OWNER' && newData.val().toUpperCase() != 'KART-1' && newData.val().toUpperCase() != 'REMOTE' && (newData.parent().parent().child('cardSlots/s0').val() == $uid || newData.parent().parent().child('cardSlots/s1').val() == $uid || newData.parent().parent().child('cardSlots/s2').val() == $uid || newData.parent().parent().child('cardSlots/s3').val() == $uid || newData.parent().parent().child('cardSlots/s4').val() == $uid || newData.parent().parent().child('cardSlots/s5').val() == $uid || newData.parent().parent().child('cardSlots/s6').val() == $uid || newData.parent().parent().child('cardSlots/s7').val() == $uid || newData.parent().parent().child('cardSlots/s8').val() == $uid || newData.parent().parent().child('cardSlots/s9').val() == $uid)"
         }
       },
       "control": {
         "learn": {
           ".read": "auth != null && auth.token.device_id == 'safe_001'",
-          ".write": "auth != null && newData.isNumber() && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (newData.val() > data.val() && newData.val() > 0 - data.val()))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
-          ".validate": "newData.isNumber()"
+          ".write": "auth != null && newData.isNumber() && newData.val() % 1 == 0 && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (newData.val() > data.val() && newData.val() > 0 - data.val()))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0"
         },
         "learned": {
           ".read": "auth != null && auth.token.admin == true",
@@ -36,24 +106,53 @@
             ".validate": "newData.isString() && newData.val().matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/)"
           },
           "at": {
+            ".validate": "newData.isNumber() && newData.val() == now"
+          },
+          "requestId": {
             ".validate": "newData.isNumber()"
           },
           "$other": {
             ".validate": false
-          },
-          "requestId": {
-            ".validate": "newData.isNumber()"
           }
         },
         "alarm": {
           ".read": "auth != null && auth.token.device_id == 'safe_001'",
-          ".write": "auth != null && ((auth.token.admin == true && newData.val() == 'TRIGGER') || (auth.token.device_id == 'safe_001' && newData.val() == 'IDLE'))",
-          ".validate": "newData.isString()"
+          ".write": "auth != null && newData.isNumber() && newData.val() % 1 == 0 && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || !data.isNumber() || (data.val() < 0 && newData.val() > 0 - data.val()) || (data.val() > 0 && data.val() <= now - 15000))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0"
         },
         "unlock": {
           ".read": "auth != null && auth.token.device_id == 'safe_001'",
-          ".write": "auth != null && newData.isNumber() && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (data.val() < 0 && newData.val() > 0 - data.val()) || (data.val() > 0 && data.val() <= now - 15000))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
-          ".validate": "newData.isNumber()"
+          ".write": "auth != null && newData.isNumber() && newData.val() % 1 == 0 && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (data.val() < 0 && newData.val() > 0 - data.val()) || (data.val() > 0 && data.val() <= now - 15000))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0"
+        },
+        "ota": {
+          ".read": "auth != null && (auth.token.device_id == 'safe_001' || auth.token.admin == true)",
+          ".write": "auth != null && newData.isBoolean() && (auth.token.admin == true || (auth.token.device_id == 'safe_001' && newData.val() == false))",
+          ".validate": "newData.isBoolean()"
+        },
+        "diag": {
+          ".read": "auth != null && auth.token.device_id == 'safe_001'",
+          ".write": "auth != null && newData.isNumber() && newData.val() % 1 == 0 && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (data.val() < 0 && newData.val() > 0 - data.val()) || (data.val() > 0 && data.val() <= now - 15000))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0"
+        }
+      },
+      "diag": {
+        "log": {
+          ".read": "auth != null && auth.token.admin == true",
+          ".write": "auth != null && ((auth.token.device_id == 'safe_001' && newData.exists()) || (auth.token.admin == true && !newData.exists()))",
+          ".validate": "newData.hasChildren(['requestId', 'at', 'text'])",
+          "requestId": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() == 0 - root.child('safe_001/control/diag').val() && newData.val() > now - 60000"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() == now"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 4096"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "cardSlots": {

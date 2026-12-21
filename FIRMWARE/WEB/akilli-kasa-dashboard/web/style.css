@@ -127,6 +127,10 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+.is-hidden {
+    display: none !important;
+}
+
 /* --- FOCUS ACCESSIBILITY --- */
 button:focus-visible,
 a:focus-visible,
@@ -763,6 +767,12 @@ html[data-theme="dark"] .icon-moon { display: none; }
     border-color: var(--red-border);
 }
 
+.card__badge.warning {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: var(--amber-border);
+}
+
 .card__badge--ghost {
     text-transform: none;
     letter-spacing: 0;
@@ -815,6 +825,12 @@ html[data-theme="dark"] .icon-moon { display: none; }
     color: var(--red);
 }
 
+.lock-ring.warning {
+    background: var(--amber-soft);
+    border-color: var(--amber-border);
+    color: var(--amber);
+}
+
 .lock-icon-wrap {
     width: 48px;
     height: 48px;
@@ -845,6 +861,10 @@ html[data-theme="dark"] .icon-moon { display: none; }
 
 .lock-display__text.alarm {
     color: var(--red);
+}
+
+.lock-display__text.warning {
+    color: var(--amber);
 }
 
 .lock-display__sub {
@@ -1294,6 +1314,32 @@ html[data-theme="dark"] .icon-moon { display: none; }
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* --- DIAGNOSTIC SERIAL LOGS (ADMIN-ONLY) --- */
+.diag-meta {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.diag-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.diag-terminal {
+    background: #0f1218;
+    color: #e5e7eb;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 /* --- FOOTER --- */

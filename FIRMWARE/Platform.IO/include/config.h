@@ -91,6 +91,9 @@
 #define ALARM_DURATION_MS     10000
 #define MAX_FAIL_ATTEMPTS     3
 #define LOCK_OPEN_DURATION_MS 3000
+#define LOCK_OPEN_WARN_AFTER_MS     60000UL
+#define LOCK_OPEN_ALARM_DURATION_MS 30000UL
+#define LOCK_OPEN_ALARM_REPLAY_MS   10000UL
 #define RFID_EVENT_MAX_AGE_MS 2000
 
 // ══════════════════════════════════════════════

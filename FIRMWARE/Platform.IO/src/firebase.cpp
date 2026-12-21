@@ -52,6 +52,53 @@ static bool hasFirebaseConfig()
 
 static String   idToken             = "";
 static uint32_t tokenExpirationMillis = 0;
+static uint32_t s_authNextAttemptAt = 0;
+static uint32_t s_authBackoffMs     = 5000;
+static uint64_t s_lastUnlockClaimMs = 0;
+static uint64_t s_lastLearnClaimMs  = 0;
+static uint64_t s_lastAlarmClaimMs  = 0;
+static uint64_t s_lastDiagClaimMs   = 0;
+
+static String readBoundedResponse(HTTPClient& http, size_t maxBytes)
+{
+    String out;
+    WiFiClient* stream = http.getStreamPtr();
+    if (!stream) return out;
+
+    const int contentLen = http.getSize();
+    if (contentLen > 0)
+        out.reserve(min(static_cast<size_t>(contentLen), maxBytes) + 1);
+
+    uint8_t buf[128];
+    const uint32_t deadline = millis() + 4000;
+    while (http.connected() && static_cast<int32_t>(millis() - deadline) < 0 && out.length() < maxBytes)
+    {
+        if (contentLen >= 0 && out.length() >= static_cast<size_t>(contentLen)) break;
+        const int avail = stream->available();
+        if (avail <= 0)
+        {
+            if (contentLen == 0) break;
+            delay(5);
+            continue;
+        }
+        const size_t remain = maxBytes - out.length();
+        const size_t toRead = min(min(static_cast<size_t>(avail), sizeof(buf)), remain);
+        const int got = stream->readBytes(buf, toRead);
+        if (got <= 0) break;
+        if (!out.concat(reinterpret_cast<const char*>(buf), static_cast<size_t>(got))) break;
+    }
+    return out;
+}
+
+void firebaseDisconnect()
+{
+    if (!restMutex) return;
+    if (xSemaphoreTake(restMutex, pdMS_TO_TICKS(5000)) == pdTRUE)
+    {
+        resetDbConnection();
+        xSemaphoreGive(restMutex);
+    }
+}
 
 static String jsonEscape(const String& value)
 {
@@ -92,6 +139,11 @@ static bool loginFirebase()
         return false;
     }
 
+    if (s_authNextAttemptAt != 0 && static_cast<int32_t>(millis() - s_authNextAttemptAt) < 0)
+    {
+        return false;
+    }
+
     // Kritik heap kontrolü — SSL ~40 KB ister
     if (ESP.getFreeHeap() < 60000)
     {
@@ -127,7 +179,7 @@ static bool loginFirebase()
     {
         PhotoHeapWindow heapWindow(PhotoHeapPhase::FirebaseAuth, "firebase_auth", body.length());
         code = http.POST(body);
-        response = http.getString();
+        response = (code > 0) ? readBoundedResponse(http, 4096) : String();
         http.end();
         heapWindow.setHttpStatus(code);
     }
@@ -142,30 +194,55 @@ static bool loginFirebase()
         if (tokenIdx >= 0)
         {
             tokenIdx = response.indexOf(':', tokenIdx) + 1;
-            while (response[tokenIdx] == ' ' || response[tokenIdx] == '"') tokenIdx++;
+            while (tokenIdx < static_cast<int>(response.length()) &&
+                   (response[tokenIdx] == ' ' || response[tokenIdx] == '"')) tokenIdx++;
             int endIdx = response.indexOf('"', tokenIdx);
-            idToken = response.substring(tokenIdx, endIdx);
-
-            int expiresIdx = response.indexOf("\"expiresIn\":\"");
-            if (expiresIdx < 0) expiresIdx = response.indexOf("\"expiresIn\": \"");
-            if (expiresIdx >= 0)
+            if (endIdx > tokenIdx)
             {
-                expiresIdx = response.indexOf(':', expiresIdx) + 1;
-                while (response[expiresIdx] == ' ' || response[expiresIdx] == '"') expiresIdx++;
-                int endExpiresIdx = response.indexOf('"', expiresIdx);
-                int expiresIn = response.substring(expiresIdx, endExpiresIdx).toInt();
-                tokenExpirationMillis = millis() + static_cast<uint32_t>(max(60, expiresIn - 300)) * 1000UL;
+                String parsedToken = response.substring(tokenIdx, endIdx);
+                if (!parsedToken.isEmpty())
+                {
+                    idToken = parsedToken;
+                    int expiresIdx = response.indexOf("\"expiresIn\":\"");
+                    if (expiresIdx < 0) expiresIdx = response.indexOf("\"expiresIn\": \"");
+                    if (expiresIdx >= 0)
+                    {
+                        expiresIdx = response.indexOf(':', expiresIdx) + 1;
+                        while (expiresIdx < static_cast<int>(response.length()) &&
+                               (response[expiresIdx] == ' ' || response[expiresIdx] == '"')) expiresIdx++;
+                        int endExpiresIdx = response.indexOf('"', expiresIdx);
+                        if (endExpiresIdx > expiresIdx)
+                        {
+                            int expiresIn = response.substring(expiresIdx, endExpiresIdx).toInt();
+                            tokenExpirationMillis = millis() + static_cast<uint32_t>(max(60, expiresIn - 300)) * 1000UL;
+                        }
+                        else
+                        {
+                            tokenExpirationMillis = millis() + 3300UL * 1000UL;
+                        }
+                    }
+                    else
+                    {
+                        tokenExpirationMillis = millis() + 3300UL * 1000UL;
+                    }
+                    s_authBackoffMs = 5000;
+                    s_authNextAttemptAt = 0;
+                    Serial.println("[FB-AUTH] Token alindi, giris basarili!");
+                    return true;
+                }
             }
-            else
-            {
-                tokenExpirationMillis = millis() + 3300UL * 1000UL;
-            }
-            Serial.println("[FB-AUTH] Token alindi, giris basarili!");
-            return true;
         }
+        // Asla HTTP 200 gövdesini (idToken / refreshToken içerebilir) seri porta basma.
+        Serial.println("[FB-AUTH] HTTP 200 yaniti parse edilemedi");
+    }
+    else
+    {
+        Serial.printf("[FB-AUTH] Auth basarisiz: HTTP %d\n", code);
     }
 
-    Serial.printf("[FB-AUTH] HTTP %d: %s\n", code, response.c_str());
+    s_authNextAttemptAt = millis() + s_authBackoffMs;
+    if (s_authNextAttemptAt == 0) s_authNextAttemptAt = 1;
+    s_authBackoffMs = min<uint32_t>(s_authBackoffMs * 2, 60000);
     return false;
 }
 
@@ -274,7 +351,7 @@ static bool restRequestRaw(const String& method,
             else if (method == "POST")  code = dbHttp.POST(mutableBody, bodyLen);
             else                        code = dbHttp.GET();
 
-            response = (code > 0) ? dbHttp.getString() : String();
+            response = (code > 0) ? readBoundedResponse(dbHttp, path == "/safe_001/cards" ? 4096 : 512) : String();
             if (responseEtag) *responseEtag = (code > 0) ? dbHttp.header("ETag") : String();
             dbHttp.end();
             heapWindow.setHttpStatus(code);
@@ -289,6 +366,11 @@ static bool restRequestRaw(const String& method,
         {
             idToken = "";
             resetDbConnection();
+            if (attempt == 0 && loginFirebase())
+            {
+                url = root + path + ".json?auth=" + idToken;
+                continue;
+            }
             break;
         }
         if (code <= 0)
@@ -324,11 +406,8 @@ static bool restRequest(const String& method,
 // ══════════════════════════════════════════════
 void initFirebaseStructure()
 {
-    String resp;
-    if (restRequest("PUT", "/safe_001/control/alarm", "\"IDLE\"", resp))
-        Serial.println("[FB] Komut kanali guvenli duruma getirildi");
-    else
-        Serial.println("[FB] Komut kanali baslatilamadi");
+    // Reboot/OTA sonrasi cihaz normal cevrimici moda donebilsin diye OTA bayragini kapat.
+    clearRemoteOtaFlag();
 }
 
 // ══════════════════════════════════════════════
@@ -403,7 +482,8 @@ bool updateDeviceStatus(uint64_t activeLearnId)
         "\"uptime_s\":"     + String(millis() / 1000UL) + ","
         "\"freeHeap\":"   + String((int)ESP.getFreeHeap()) + ","
         "\"state\":\""    + String(getStateName(getState())) + "\","
-        "\"firmware\":\"" + String(FIRMWARE_VER) + "\"}";
+        "\"firmware\":\"" + String(FIRMWARE_VER) + "\","
+        "\"reset_reason\":\"" + jsonEscape(getResetReasonName()) + "\"}";
 
     String resp;
     if (restRequest("PATCH", "/safe_001/status", body, resp))
@@ -411,6 +491,28 @@ bool updateDeviceStatus(uint64_t activeLearnId)
 
     Serial.println("[FB] Durum guncellenemedi");
     return false;
+}
+
+bool publishOtaOfflineStatus()
+{
+    if (!firebaseReady) return false;
+
+    const String body = String("{\"learn_ready\":0,")
+        + "\"is_online\":false,"
+        + "\"remote_unlock\":false,"
+        + "\"is_locked\":true,"
+        + "\"last_seen\":" + String(static_cast<uint32_t>(time(nullptr))) + ","
+        + "\"heartbeat_ms\":{\".sv\":\"timestamp\"},"
+        + "\"ip\":\"" + WiFi.localIP().toString() + "\","
+        + "\"wifi_rssi_dbm\":" + String(WiFi.RSSI()) + ","
+        + "\"uptime_s\":" + String(millis() / 1000UL) + ","
+        + "\"freeHeap\":" + String((int)ESP.getFreeHeap()) + ","
+        + "\"state\":\"OTA_UPDATE\","
+        + "\"firmware\":\"" + String(FIRMWARE_VER) + "\","
+        + "\"reset_reason\":\"" + jsonEscape(getResetReasonName()) + "\"}";
+
+    String resp;
+    return restRequest("PATCH", "/safe_001/status", body, resp);
 }
 
 // ══════════════════════════════════════════════
@@ -488,33 +590,51 @@ bool sendLog(const String& status, const String& id, const String& photoBase64,
                    eventTimestamp, photoError);
 }
 
+static bool claimTimestampControl(const char* path,
+                                  uint64_t& requestedAtMs,
+                                  uint64_t& lastClaimedMs,
+                                  bool& claimed)
+{
+    claimed = false;
+    requestedAtMs = 0;
+    if (!firebaseReady) return false;
+
+    String response;
+    String etag;
+    if (!restRequest("GET", path, "", response, &etag) || etag.isEmpty())
+        return false;
+
+    response.trim();
+    if (response.length() != 13) return true; // null, 0 veya zaten claim edilmis (-...)
+
+    uint64_t timestamp = 0;
+    for (const char digit : response)
+    {
+        if (digit < '0' || digit > '9') return true;
+        timestamp = timestamp * 10 + (digit - '0');
+    }
+    if (timestamp <= lastClaimedMs || !remoteUnlockIsFresh(timestamp)) return true;
+
+    // Retain the claimed timestamp so a retried client write cannot replay it.
+    const String marker = "-" + response;
+    if (!restRequest("PUT", path, marker, response, nullptr, etag.c_str()))
+        return false;
+
+    if (!remoteUnlockIsFresh(timestamp)) return true;
+    lastClaimedMs = timestamp;
+    requestedAtMs = timestamp;
+    claimed = true;
+    return true;
+}
+
 // ══════════════════════════════════════════════
-//  Uzak komut kontrolü — cloud yalnızca alarm tetikleyebilir
+//  Uzak komut kontrolü (zaman damgalı + ETag claim)
 // ══════════════════════════════════════════════
 bool checkRemoteCommands(bool& alarmTrigger)
 {
     alarmTrigger = false;
-
-    if (!firebaseReady) return false;
-
-    String resp;
-    if (!restRequest("GET", "/safe_001/control/alarm", "", resp))
-        return false;
-
-    resp.trim();
-    alarmTrigger = (resp == "\"TRIGGER\"");
-
-    if (alarmTrigger)
-    {
-        if (!restRequest("PUT", "/safe_001/control/alarm", "\"IDLE\"", resp))
-        {
-            alarmTrigger = false;
-            Serial.println("[FB] Komut claim edilemedi; guvenli sekilde reddedildi");
-            return false;
-        }
-    }
-
-    return true;
+    uint64_t requestedAtMs = 0;
+    return claimTimestampControl("/safe_001/control/alarm", requestedAtMs, s_lastAlarmClaimMs, alarmTrigger);
 }
 
 bool remoteUnlockIsFresh(uint64_t requestedAtMs)
@@ -525,32 +645,59 @@ bool remoteUnlockIsFresh(uint64_t requestedAtMs)
     if (gettimeofday(&utc, nullptr) != 0 || utc.tv_sec < 1700000000) return false;
 
     const uint64_t nowMs = static_cast<uint64_t>(utc.tv_sec) * 1000 + utc.tv_usec / 1000;
-    return requestedAtMs > nowMs - kMaxAgeMs && requestedAtMs <= nowMs + kClockSkewMs;
+    return nowMs >= kMaxAgeMs && requestedAtMs > nowMs - kMaxAgeMs && requestedAtMs <= nowMs + kClockSkewMs;
 }
 
 bool claimRemoteUnlock(uint64_t& requestedAtMs)
 {
-    constexpr char kPath[] = "/safe_001/control/unlock";
-    String response;
-    String etag;
-    if (!firebaseReady || !restRequest("GET", kPath, "", response, &etag) || etag.isEmpty())
-        return false;
+    bool claimed = false;
+    claimTimestampControl("/safe_001/control/unlock", requestedAtMs, s_lastUnlockClaimMs, claimed);
+    return claimed;
+}
 
-    response.trim();
-    if (response.length() != 13) return false;
-    uint64_t timestamp = 0;
-    for (const char digit : response)
-    {
-        if (digit < '0' || digit > '9') return false;
-        timestamp = timestamp * 10 + (digit - '0');
-    }
-    if (!remoteUnlockIsFresh(timestamp)) return false;
+bool checkRemoteOtaEnabled(bool& enabled)
+{
+    enabled = false;
+    if (!firebaseReady) return false;
 
-    // Retain the claimed timestamp so a retried client write cannot replay it.
-    const String claimed = "-" + response;
-    if (!restRequest("PUT", kPath, claimed, response, nullptr, etag.c_str())) return false;
-    requestedAtMs = timestamp;
-    return remoteUnlockIsFresh(timestamp);
+    String resp;
+    if (!restRequest("GET", "/safe_001/control/ota", "", resp)) return false;
+    resp.trim();
+    enabled = (resp == "true");
+    return true;
+}
+
+bool clearRemoteOtaFlag()
+{
+    if (!firebaseReady) return false;
+    String resp;
+    return restRequest("PUT", "/safe_001/control/ota", "false", resp);
+}
+
+bool claimRemoteDiag(uint64_t& requestedAtMs)
+{
+    bool claimed = false;
+    claimTimestampControl("/safe_001/control/diag", requestedAtMs, s_lastDiagClaimMs, claimed);
+    return claimed;
+}
+
+bool publishDiagLog(uint64_t requestId, const char* text, size_t len)
+{
+    if (!firebaseReady || !text) return false;
+    const size_t safeLen = min<size_t>(len, 2600);
+    String safeText;
+    safeText.reserve(safeLen + 1);
+    safeText.concat(text, safeLen);
+    String escaped = jsonEscape(safeText);
+    if (escaped.length() > 4096)
+        escaped.remove(4096);
+
+    char id[24];
+    snprintf(id, sizeof(id), "%llu", static_cast<unsigned long long>(requestId));
+    const String body = String("{\"requestId\":") + id +
+                        ",\"at\":{\".sv\":\"timestamp\"},\"text\":\"" + escaped + "\"}";
+    String resp;
+    return restRequest("PUT", "/safe_001/diag/log", body, resp, nullptr, nullptr, "firebase_diag");
 }
 
 // ══════════════════════════════════════════════
@@ -565,8 +712,47 @@ static bool isHexUid(const String& s)
     return true;
 }
 
-// Yanıt: {"UID1":"ad1","UID2":"ad2"} veya null. RTDB kuralları isimde tırnak/ters bölüye
-// izin vermediği için tırnaklı token'lar sırayla anahtar, değer, anahtar, değer şeklindedir.
+static bool isValidManagedCardName(const String& name)
+{
+    if (name.isEmpty() || name.length() >= kCardNameMax) return false;
+    if (name.startsWith(" ") || name.endsWith(" ")) return false;
+    for (size_t i = 0; i < name.length(); ++i)
+    {
+        const unsigned char c = static_cast<unsigned char>(name[i]);
+        const bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                        (c >= '0' && c <= '9') || c == ' ' || c == '_' || c == '.' || c == '-';
+        if (!ok) return false;
+    }
+    if (name.equalsIgnoreCase("OWNER") || name.equalsIgnoreCase("KART-1") || name.equalsIgnoreCase("REMOTE"))
+        return false;
+    if (name.length() >= 5 && strncasecmp(name.c_str(), "LOCK:", 5) == 0) return false;
+    if (name.length() >= 4 && strncasecmp(name.c_str(), "UID:", 4) == 0) return false;
+    return true;
+}
+
+static bool skipJsonWhitespace(const String& s, size_t& pos)
+{
+    while (pos < s.length() && (s[pos] == ' ' || s[pos] == '\t' || s[pos] == '\r' || s[pos] == '\n'))
+        ++pos;
+    return pos < s.length();
+}
+
+static bool parseJsonSimpleString(const String& s, size_t& pos, String& out)
+{
+    if (!skipJsonWhitespace(s, pos) || s[pos] != '"') return false;
+    ++pos;
+    const size_t start = pos;
+    while (pos < s.length() && s[pos] != '"')
+    {
+        if (s[pos] == '\\' || static_cast<unsigned char>(s[pos]) < 0x20) return false;
+        ++pos;
+    }
+    if (pos >= s.length() || s[pos] != '"') return false;
+    out = s.substring(start, pos);
+    ++pos;
+    return true;
+}
+
 bool syncManagedCards()
 {
     if (!firebaseReady) return false;
@@ -581,32 +767,41 @@ bool syncManagedCards()
 
     if (resp != "null")
     {
-        if (!resp.startsWith("{") || !resp.endsWith("}")) return false;
         size_t pos = 0;
-        while (true)
+        if (!skipJsonWhitespace(resp, pos) || resp[pos] != '{') return false;
+        ++pos;
+        if (!skipJsonWhitespace(resp, pos)) return false;
+        if (resp[pos] == '}')
         {
-            const int keyStart = resp.indexOf('"', pos);
-            if (keyStart < 0) break;
-            const int keyEnd = resp.indexOf('"', keyStart + 1);
-            const int valStart = keyEnd < 0 ? -1 : resp.indexOf('"', keyEnd + 1);
-            const int valEnd = valStart < 0 ? -1 : resp.indexOf('"', valStart + 1);
-            if (keyEnd < 0 || valStart < 0 || valEnd < 0) return false;
-
-            const String uid  = resp.substring(keyStart + 1, keyEnd);
-            const String name = resp.substring(valStart + 1, valEnd);
-            if (!isHexUid(uid) || name.isEmpty() || name.length() >= kCardNameMax)
-                return false;   // beklenmeyen veri: mevcut listeyi bozma
-            if (count >= kMaxManagedCards)
+            ++pos;
+        }
+        else
+        {
+            while (true)
             {
-                Serial.println("[CARDS] Ek kart siniri asildi; liste reddedildi");
+                String uid;
+                String name;
+                if (!parseJsonSimpleString(resp, pos, uid)) return false;
+                if (!skipJsonWhitespace(resp, pos) || resp[pos] != ':') return false;
+                ++pos;
+                if (!parseJsonSimpleString(resp, pos, name)) return false;
+                if (!isHexUid(uid) || !isValidManagedCardName(name)) return false;
+                if (count >= kMaxManagedCards)
+                {
+                    Serial.println("[CARDS] Ek kart siniri asildi; liste reddedildi");
+                    return false;
+                }
+                snprintf(cards[count].uid, sizeof(cards[count].uid), "%s", uid.c_str());
+                snprintf(cards[count].name, sizeof(cards[count].name), "%s", name.c_str());
+                ++count;
+
+                if (!skipJsonWhitespace(resp, pos)) return false;
+                if (resp[pos] == ',') { ++pos; continue; }
+                if (resp[pos] == '}') { ++pos; break; }
                 return false;
             }
-
-            snprintf(cards[count].uid, sizeof(cards[count].uid), "%s", uid.c_str());
-            snprintf(cards[count].name, sizeof(cards[count].name), "%s", name.c_str());
-            ++count;
-            pos = valEnd + 1;
         }
+        if (skipJsonWhitespace(resp, pos)) return false;
     }
 
     if (!cardsReplaceManaged(cards, count)) return false;
@@ -616,28 +811,10 @@ bool syncManagedCards()
 
 bool checkLearnRequest(uint64_t& learnId)
 {
-    learnId = 0;
-    if (!firebaseReady) return false;
-
-    String resp;
-    String etag;
-    if (!restRequest("GET", "/safe_001/control/learn", "", resp, &etag) || etag.isEmpty()) return false;
-    resp.trim();
-    if (resp.length() != 13) return true;   // null veya 0: istek yok
-
-    uint64_t requestedAtMs = 0;
-    for (const char digit : resp)
-    {
-        if (digit < '0' || digit > '9') return true;
-        requestedAtMs = requestedAtMs * 10 + (digit - '0');
-    }
-    if (!remoteUnlockIsFresh(requestedAtMs)) return true;
-
-    // İsteği tüket; claim başarısızsa tekrar tetiklenmesin.
-    const String claimed = "-" + resp;
-    if (!restRequest("PUT", "/safe_001/control/learn", claimed, resp, nullptr, etag.c_str())) return false;
-    learnId = requestedAtMs;
-    return true;
+    bool claimed = false;
+    const bool ok = claimTimestampControl("/safe_001/control/learn", learnId, s_lastLearnClaimMs, claimed);
+    if (!ok || !claimed) learnId = 0;
+    return ok;
 }
 
 bool publishLearnedCard(const char* uid, uint64_t learnId)

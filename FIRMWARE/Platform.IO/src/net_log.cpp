@@ -9,20 +9,14 @@
 #if NET_LOG_ENABLE
 #include <WiFi.h>
 #include "wifi_manager.h"
+#endif
 
 namespace {
-constexpr size_t kRingSize = 2048;
-constexpr size_t kChunkSize = 256;
+constexpr size_t kRingSize = 3072;
 
 uint8_t s_ring[kRingSize];
 uint32_t s_writeTotal = 0;
 portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
-
-WiFiServer s_server(NET_LOG_PORT);
-WiFiClient s_client;
-bool s_serverStarted = false;
-volatile bool s_paused = false;
-uint32_t s_clientReadTotal = 0;
 
 void ringAppend(const uint8_t* data, size_t size)
 {
@@ -34,20 +28,61 @@ void ringAppend(const uint8_t* data, size_t size)
     }
     portEXIT_CRITICAL(&s_mux);
 }
-} // namespace
+
+#if NET_LOG_ENABLE
+constexpr size_t kChunkSize = 256;
+WiFiServer s_server(NET_LOG_PORT);
+WiFiClient s_client;
+bool s_serverStarted = false;
+volatile bool s_paused = false;
+uint32_t s_clientReadTotal = 0;
 #endif
+} // namespace
 
 extern "C" int __real_uart_write_bytes(uart_port_t uart_num, const void* src, size_t size);
 extern "C" int __wrap_uart_write_bytes(uart_port_t uart_num, const void* src, size_t size)
 {
     const int written = __real_uart_write_bytes(uart_num, src, size);
-#if NET_LOG_ENABLE
     if (uart_num == UART_NUM_0 && src != nullptr && size > 0 && !xPortInIsrContext())
     {
         ringAppend(static_cast<const uint8_t*>(src), size);
     }
-#endif
     return written;
+}
+
+size_t netLogCopyRecent(char* outBuf, size_t maxLen)
+{
+    if (!outBuf || maxLen == 0) return 0;
+    if (maxLen == 1)
+    {
+        outBuf[0] = '\0';
+        return 0;
+    }
+
+    const size_t cap = maxLen - 1;
+    size_t copied = 0;
+
+    portENTER_CRITICAL(&s_mux);
+    const uint32_t total = s_writeTotal;
+    const size_t avail = (total > kRingSize) ? kRingSize : static_cast<size_t>(total);
+    const size_t take = (avail > cap) ? cap : avail;
+    const uint32_t start = total - static_cast<uint32_t>(take);
+    for (size_t i = 0; i < take; ++i)
+    {
+        const uint8_t b = s_ring[(start + static_cast<uint32_t>(i)) % kRingSize];
+        if (b == '\n' || b == '\r' || b == '\t' || (b >= 0x20 && b <= 0x7E))
+        {
+            outBuf[copied++] = static_cast<char>(b);
+        }
+        else if (b >= 0x80)
+        {
+            outBuf[copied++] = static_cast<char>(b);
+        }
+    }
+    portEXIT_CRITICAL(&s_mux);
+
+    outBuf[copied] = '\0';
+    return copied;
 }
 
 #if NET_LOG_ENABLE
@@ -61,6 +96,15 @@ void initNetLog()
 void pauseNetLog(bool paused)
 {
     s_paused = paused;
+    if (paused)
+    {
+        if (s_client) s_client.stop();
+        if (s_serverStarted)
+        {
+            s_server.end();
+            s_serverStarted = false;
+        }
+    }
 }
 
 void handleNetLog()
@@ -112,10 +156,17 @@ void handleNetLog()
         return;
     }
 
-    // Read-only stream: discard any incoming bytes so RX buffers never back up.
-    while (s_client.available() > 0)
+    // Read-only stream: discard up to 64 bytes; disconnect flooding clients to protect WDT.
+    int drained = 0;
+    while (s_client.available() > 0 && drained < 64)
     {
         (void)s_client.read();
+        ++drained;
+    }
+    if (s_client.available() > 0)
+    {
+        s_client.stop();
+        return;
     }
 
     uint8_t chunk[kChunkSize];

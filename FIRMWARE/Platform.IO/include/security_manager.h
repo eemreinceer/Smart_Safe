@@ -21,6 +21,7 @@ bool          securityHasPendingAudit();
 void          queuePhotoHeapTest();
 #endif
 bool          securityIsLockedDown();
+bool          securityNeedsExpiryCheck();
 unsigned long securityGetLockUntil();
 unsigned long securityGetLockRemainingMs();
 void          securityCheckExpiry ();               // taskSystem çağırır

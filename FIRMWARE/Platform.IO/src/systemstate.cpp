@@ -3,6 +3,17 @@
 
 static SystemState s_currentState = STATE_IDLE;
 static portMUX_TYPE s_stateMux = portMUX_INITIALIZER_UNLOCKED;
+static const char* s_resetReason = "UNKNOWN";
+
+void setResetReasonName(const char* reason)
+{
+    s_resetReason = (reason && reason[0] != '\0') ? reason : "UNKNOWN";
+}
+
+const char* getResetReasonName()
+{
+    return s_resetReason;
+}
 
 void setState(SystemState newState)
 {
@@ -39,6 +50,8 @@ const char* getStateName(SystemState state)
         case STATE_UNAUTHORIZED: return "UNAUTHORIZED";
         case STATE_ALARM:        return "ALARM";
         case STATE_LOCKDOWN:     return "LOCKDOWN";
+        case STATE_OPEN_WARNING: return "OPEN_WARNING";
+        case STATE_OTA_UPDATE:   return "OTA_UPDATE";
         default:                 return "UNKNOWN";
     }
 }

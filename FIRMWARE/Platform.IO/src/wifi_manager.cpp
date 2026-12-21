@@ -4,9 +4,10 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <time.h>
+#include "esp_task_wdt.h"
 
 // ─── NTP (dahili) ────────────────────────────
-static void syncNTP()
+static void syncNTP(bool feedWdt = false)
 {
     configTime(NTP_GMT_OFFSET, NTP_DAYLIGHT, NTP_SERVER);
     Serial.print("[NTP] Senkronize ediliyor");
@@ -17,6 +18,7 @@ static void syncNTP()
     {
         Serial.print(".");
         delay(500);
+        if (feedWdt) esp_task_wdt_reset();
         retry++;
     }
     Serial.println(retry < 20 ? "\n[NTP] Tamam" : "\n[NTP] Basarisiz");
@@ -80,6 +82,7 @@ void wifiReconnect()
     while (WiFi.status() != WL_CONNECTED && retry < 20)
     {
         vTaskDelay(pdMS_TO_TICKS(500));
+        esp_task_wdt_reset();
         retry++;
     }
 
@@ -87,7 +90,7 @@ void wifiReconnect()
     {
         applySettings();
         Serial.println("[WiFi] Yeniden baglandi: " + WiFi.localIP().toString());
-        syncNTP();
+        syncNTP(true);
     }
     else
     {

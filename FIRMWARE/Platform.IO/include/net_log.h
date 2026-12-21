@@ -1,8 +1,8 @@
-#ifndef NET_LOG_H
-#define NET_LOG_H
+#pragma once
+
+#include <stddef.h>
 
 void initNetLog();
 void handleNetLog();
 void pauseNetLog(bool paused);
-
-#endif
+size_t netLogCopyRecent(char* outBuf, size_t maxLen);
