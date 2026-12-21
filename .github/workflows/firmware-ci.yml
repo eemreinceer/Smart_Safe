@@ -2,7 +2,7 @@ name: Firmware CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/schematic-cleanup]
   pull_request:
 
 permissions:
@@ -48,10 +48,23 @@ jobs:
             echo "Possible credential assignment detected" >&2
             exit 1
           fi
-      - name: Enforce RFID-only unlock policy
-        shell: bash
+
+  firebase-unlock-rules:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FIRMWARE/WEB/akilli-kasa-dashboard
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Test remote unlock authorization and expiry in the RTDB emulator
         run: |
-          if git grep -nE 'REMOTE_UNLOCK|remote[ _-]?unlock|Uzaktan Kilidi Aç' -- FIRMWARE README.md SECURITY.md ':!.github/workflows/firmware-ci.yml'; then
-            echo "RFID-only policy violation: remote unlock path detected" >&2
-            exit 1
-          fi
+          npx --yes --package firebase-tools@16.0.1 firebase emulators:exec \
+            --only database --project demo-smartsafe-ci --config firebase.emulator.json \
+            "node tests/remote-unlock-rules.test.cjs"

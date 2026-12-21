@@ -57,10 +57,16 @@ async function run() {
     await deny(put(null, Date.now()));
     await deny(put(operator, Date.now()));
     await deny(put(device, Date.now()));
-    await deny(put(admin, Date.now() - 20000));
-    await deny(put(admin, Date.now() + 20000));
+    await deny(put(other, Date.now()));
+    await deny(put(token('false-admin', { admin: false }), Date.now()));
+    await deny(put(token('string-admin', { admin: 'true' }), Date.now()));
+    await deny(put(admin, String(Date.now())));
+    await deny(put(admin, -Date.now()));
+    await deny(put(admin, Date.now() - 6000));
+    await deny(put(admin, Date.now() + 5000));
     await deny(request(path, other));
     await deny(request(path, operator));
+    await deny(request(path, admin));
 
     const issuedAt = Date.now();
     assert.equal((await put(admin, issuedAt)).status, 200);
@@ -79,6 +85,13 @@ async function run() {
     await deny(put(admin, issuedAt));
     await deny(put(admin, issuedAt - 1));
     assert.equal((await put(admin, Date.now())).status, 200);
+
+    // A previously accepted request remains claimable after the issuance window.
+    const stillFresh = Date.now() - 10000;
+    assert.equal((await put('owner', stillFresh)).status, 200);
+    const freshRead = await request(path, device, { headers: { 'X-Firebase-ETag': 'true' } });
+    assert.ok(freshRead.headers.get('etag'));
+    assert.equal((await put(device, -stillFresh, { 'If-Match': freshRead.headers.get('etag') })).status, 200);
 
     const expired = Date.now() - 16000;
     assert.equal((await put('owner', expired)).status, 200);
