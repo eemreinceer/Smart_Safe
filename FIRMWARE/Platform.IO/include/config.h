@@ -76,7 +76,7 @@
 //  Cihaz Bilgileri
 // ══════════════════════════════════════════════
 #define DEVICE_ID       "safe_001"
-#define FIRMWARE_VER    "1.1.2"
+#define FIRMWARE_VER    "1.1.5"
 
 // ══════════════════════════════════════════════
 //  Sistem Ayarları

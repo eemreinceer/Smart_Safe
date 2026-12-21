@@ -19,20 +19,20 @@ void initLock()
     s_unlockInhibited = false;
 }
 
-void unlockSafe()
+bool unlockSafe()
 {
-    Serial.println("[LOCK] 🔓 Kilit açılıyor...");
-
     portENTER_CRITICAL(&s_lockMux);
     if (s_unlockInhibited)
     {
         portEXIT_CRITICAL(&s_lockMux);
-        return;
+        return false;
     }
     s_unlockUntil = millis() + LOCK_OPEN_DURATION_MS;
     s_isLocked = false;
     digitalWrite(RELAY_PIN, HIGH);
     portEXIT_CRITICAL(&s_lockMux);
+    Serial.println("[LOCK] 🔓 Kilit açılıyor...");
+    return true;
 }
 
 void lockSafe()

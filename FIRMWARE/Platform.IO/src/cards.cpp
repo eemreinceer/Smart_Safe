@@ -24,6 +24,7 @@ portMUX_TYPE s_cardsMux = portMUX_INITIALIZER_UNLOCKED;
 
 unsigned long s_learnUntil     = 0;
 bool          s_learnedPending = false;
+uint64_t      s_learnRequestId = 0;
 char          s_learnedUid[kCardUidMax]{};
 
 bool deadlinePending(unsigned long deadline)
@@ -169,20 +170,21 @@ bool cardsReplaceManaged(const ManagedCard* cards, size_t count)
     return s_persisted && valid == count;
 }
 
-void cardsStartLearn(uint32_t durationMs)
+void cardsStartLearn(uint32_t durationMs, uint64_t requestId)
 {
     portENTER_CRITICAL(&s_cardsMux);
+    s_learnRequestId = requestId;
     s_learnUntil     = millis() + durationMs;
     s_learnedPending = false;
     portEXIT_CRITICAL(&s_cardsMux);
 }
 
-bool cardsLearnActive()
+uint64_t cardsActiveLearnRequest()
 {
     portENTER_CRITICAL(&s_cardsMux);
-    const unsigned long deadline = s_learnUntil;
+    const uint64_t active = deadlinePending(s_learnUntil) ? s_learnRequestId : 0;
     portEXIT_CRITICAL(&s_cardsMux);
-    return deadlinePending(deadline);
+    return active;
 }
 
 bool cardsLearnCapture(const char* uid)
@@ -201,20 +203,20 @@ bool cardsLearnCapture(const char* uid)
     return captured;
 }
 
-bool cardsPeekLearned(char* uidOut, size_t size)
+bool cardsPeekLearned(char* uidOut, size_t size, uint64_t& requestId)
 {
     bool pending;
     portENTER_CRITICAL(&s_cardsMux);
     pending = s_learnedPending;
+    requestId = s_learnRequestId;
     if (pending && uidOut && size > 0) snprintf(uidOut, size, "%s", s_learnedUid);
     portEXIT_CRITICAL(&s_cardsMux);
     return pending;
 }
 
-void cardsClearLearned()
+void cardsClearLearned(uint64_t requestId)
 {
     portENTER_CRITICAL(&s_cardsMux);
-    s_learnedPending = false;
-    s_learnedUid[0]  = '\0';
+    if (requestId == s_learnRequestId) s_learnedPending = false;
     portEXIT_CRITICAL(&s_cardsMux);
 }

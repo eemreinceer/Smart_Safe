@@ -20,5 +20,7 @@ Public issue açıp credential, exploit veya kişisel veri yayınlamayın. GitHu
 - RC522 UID allowlist, klonlamaya dayanıklı authentication değildir.
 - `is_locked`, fiziksel kilit sensörü eklenene kadar commanded state'tir.
 - TLS certificate verification ve authenticated OTA zorunludur.
-- Kilidi açan yetkilendirme yolu cihazdaki allowlist'e tanımlı fiziksel RFID karttır. Allowlist iki kaynaktan oluşur: derleme zamanında gömülü `OWNER` kartı (`AUTHORIZED_UID_1`, panelden silinemez) ve yalnızca `admin` claim'i olan hesabın web panelinden yönettiği ek kartlar (`/safe_001/cards`, en fazla 10, cihazın NVS belleğinde saklanır).
-- Admin hesabı ele geçirilirse saldırgan kendi kartının UID'sini allowlist'e ekleyebilir; admin hesabını ayrı tut, güçlü parola/MFA kullan. Operator hesabı kart ekleyemez/silemez.
+- Yerel RFID erişiminde cihaz, gömülü `OWNER` kartını (`AUTHORIZED_UID_1`) ve admin tarafından yönetilen ek kartları doğrular. Ek kart listesi `/safe_001/cards` altında tutulur, en fazla 10 kayıt alır ve çevrimdışı kullanım için NVS'ye kaydedilir. Panel, cihazın NVS teyidini ayrıca gösterir.
+- Kart öğrenme penceresi 30 saniyedir ve ilk geçerli UID yakalandığında kapanır. Bu tarama, UID zaten yetkili olsa bile kilidi açmaz. Öğrenme penceresi açıkken uzaktan açma isteği de kilidi açmaz. Yakalanan kartı yetkilendirmek için admin ayrıca kartı kaydetmelidir.
+- Uzaktan açma isteğini yalnızca `admin` claim'i olan hesap gönderebilir. Cihaz isteği Firebase üzerinden bir kez alır ve 15 saniyelik geçerlilik süresini, Wi-Fi bağlantısını, kilit komut durumunu, alarmı ve lockdown'ı kontrol eder. Kabul edilen istek 3 saniyelik açma komutu üretir.
+- Admin hesabı ele geçirilirse ek kart listesi değiştirilebilir ve uzaktan açma isteği gönderilebilir. Admin hesabını günlük operator hesabından ayrı tutun. Güçlü parola ve hesabın desteklediği MFA yöntemlerini kullanın. Operator kart yönetemez, kart öğrenme başlatamaz veya uzaktan açma isteği gönderemez.

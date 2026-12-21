@@ -16,7 +16,7 @@ bool sendLog(const String& status, const String& id, const String& photoBase64 =
              uint32_t eventTimestamp = 0, const char* photoError = nullptr);
 
 // ─── Cihaz Durumu ───────────────────────────
-bool updateDeviceStatus();
+bool updateDeviceStatus(uint64_t activeLearnId);
 
 // ─── Uzak Komut Kontrolü (tek SSL) ──────────
 bool checkRemoteCommands(bool& alarmTrigger);

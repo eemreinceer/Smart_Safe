@@ -17,22 +17,22 @@ void initLock()
     s_unlockInhibited = false;
 }
 
-void unlockSafe()
+bool unlockSafe()
 {
-    Serial.println("══════════════════════════════════");
-    Serial.println("  🔓 KASA KİLİDİ AÇILDI");
-    Serial.printf( "  Süre: %d ms sonra kapanacak\n", LOCK_OPEN_DURATION_MS);
-    Serial.println("══════════════════════════════════");
-
     portENTER_CRITICAL(&s_lockMux);
     if (s_unlockInhibited)
     {
         portEXIT_CRITICAL(&s_lockMux);
-        return;
+        return false;
     }
     s_unlockUntil = millis() + LOCK_OPEN_DURATION_MS;
     s_isLocked = false;
     portEXIT_CRITICAL(&s_lockMux);
+    Serial.println("══════════════════════════════════");
+    Serial.println("  🔓 KASA KİLİDİ AÇILDI");
+    Serial.printf( "  Süre: %d ms sonra kapanacak\n", LOCK_OPEN_DURATION_MS);
+    Serial.println("══════════════════════════════════");
+    return true;
 }
 
 void lockSafe()

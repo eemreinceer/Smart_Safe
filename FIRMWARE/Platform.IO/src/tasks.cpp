@@ -25,17 +25,13 @@ void taskRFID(void*)
     {
         SafeEvent event{};
         char cardInfo[sizeof(event.id)]{};
-        const int cardID = readRFID(cardInfo, sizeof(cardInfo));
+        const int cardID = readRFID(cardInfo, sizeof(cardInfo), event.rfidFieldSession);
         event.queuedAt = millis();
 
         if (cardID > 0)
         {
-            event.type = EVENT_AUTHORIZED;
-            if (cardInfo[0] != '\0')
-                snprintf(event.id, sizeof(event.id), "%s", cardInfo);
-            else
-                snprintf(event.id, sizeof(event.id), "KART-%d", cardID);
-
+            event.type = EVENT_RFID_UID;
+            snprintf(event.id, sizeof(event.id), "%s", cardInfo);
             if (xQueueSend(eventQueue, &event, pdMS_TO_TICKS(100)) != pdTRUE)
                 Serial.println("[RFID] Security queue dolu; kart reddedildi");
         }
@@ -72,41 +68,66 @@ void taskCloud(void*)
     esp_task_wdt_add(NULL);
     constexpr uint32_t kHeartbeatMs = 30000;
     constexpr uint32_t kCommandPollMs = 5000;
+    constexpr uint32_t kLearnPollMs = 1000;
+    constexpr uint32_t kLearnRetryMs = 5000;
+    uint32_t learnPollDelay = kLearnPollMs;
+    uint32_t lastLearnPollAt = millis() - kLearnPollMs;
+    uint64_t lastPublishedLearnId = 0;
     uint32_t lastPublishedAt = millis() - kHeartbeatMs;
     uint32_t lastPollAt = millis() - kCommandPollMs;
     bool lastPublishedLockState = true;
     SystemState lastPublishedSecurityState = STATE_IDLE;
     bool wasConnected = false;
     constexpr uint32_t kCardSyncMs = 20000;
-    constexpr uint32_t kLearnWindowMs = 30000;
     constexpr uint32_t kLearnPublishRetryMs = 2000;
-    uint64_t activeLearnId = 0;
     uint32_t lastCardSyncAt = millis() - kCardSyncMs;
     uint32_t lastLearnPublishAt = millis() - kLearnPublishRetryMs;
 
     while (true)
     {
-        handleOTA();
-
         const bool connected = wifiIsConnected();
         if (connected && !wasConnected)
         {
             lastPublishedAt = millis() - kHeartbeatMs;
             lastPollAt = millis() - kCommandPollMs;
+            lastLearnPollAt = millis() - learnPollDelay;
         }
         wasConnected = connected;
+
+        if (connected && firebaseIsReady() && millis() - lastLearnPollAt >= learnPollDelay)
+        {
+            lastLearnPollAt = millis();
+            uint64_t learnId = 0;
+            const bool checked = checkLearnRequest(learnId);
+            learnPollDelay = checked ? kLearnPollMs : kLearnRetryMs;
+            if (checked && learnId)
+            {
+                SafeEvent learn{};
+                learn.type = EVENT_START_LEARN;
+                learn.requestedAtMs = learnId;
+                if (xQueueSend(eventQueue, &learn, 0) != pdTRUE)
+                    Serial.println("[CLOUD] Security queue dolu; kart ogrenme reddedildi");
+                // Give the security task a chance to enter learn mode before the next REST call.
+                vTaskDelay(pdMS_TO_TICKS(100));
+                continue;
+            }
+            esp_task_wdt_reset();
+        }
 
         const bool lockState = isSafeLocked();
         const auto state = getState();
         const auto securityState = state == STATE_ALARM || state == STATE_LOCKDOWN ? state : STATE_IDLE;
-        const bool changed = lockState != lastPublishedLockState || securityState != lastPublishedSecurityState;
+        const uint64_t activeLearnId = cardsActiveLearnRequest();
+        const bool changed = lockState != lastPublishedLockState ||
+            securityState != lastPublishedSecurityState || activeLearnId != lastPublishedLearnId;
         const uint32_t sincePublish = millis() - lastPublishedAt;
         if (connected && firebaseIsReady() &&
             (sincePublish >= kHeartbeatMs || (changed && sincePublish >= 1000)))
         {
             lastPublishedAt = millis();
-            if (updateDeviceStatus())
+            if (updateDeviceStatus(activeLearnId))
             {
+                lastPublishedLearnId = activeLearnId;
                 lastPublishedLockState = lockState;
                 lastPublishedSecurityState = securityState;
             }
@@ -141,15 +162,6 @@ void taskCloud(void*)
                     if (xQueueSend(eventQueue, &event, 0) != pdTRUE)
                         Serial.println("[CLOUD] Security queue dolu; uzaktan acma reddedildi");
                 }
-
-                uint64_t learnId = 0;
-                esp_task_wdt_reset();
-                if (checkLearnRequest(learnId) && learnId)
-                {
-                    activeLearnId = learnId;
-                    cardsStartLearn(kLearnWindowMs);
-                    Serial.println("[CLOUD] Kart ogrenme modu acildi (30 sn)");
-                }
             }
         }
 
@@ -163,11 +175,12 @@ void taskCloud(void*)
 
         // Yakalanan kartı panele ilet (başarısızsa tekrar dene).
         char learnedUid[kCardUidMax];
-        if (connected && firebaseIsReady() && cardsPeekLearned(learnedUid, sizeof(learnedUid)) &&
+        uint64_t learnedRequestId = 0;
+        if (connected && firebaseIsReady() && cardsPeekLearned(learnedUid, sizeof(learnedUid), learnedRequestId) &&
             millis() - lastLearnPublishAt >= kLearnPublishRetryMs)
         {
             lastLearnPublishAt = millis();
-            if (publishLearnedCard(learnedUid, activeLearnId)) cardsClearLearned();
+            if (publishLearnedCard(learnedUid, learnedRequestId)) cardsClearLearned(learnedRequestId);
             esp_task_wdt_reset();
         }
 
@@ -191,6 +204,17 @@ void taskAudit(void*)
             trySyncOfflineLogs();
             esp_task_wdt_reset();
         }
+    }
+}
+
+void taskOTA(void*)
+{
+    esp_task_wdt_add(NULL);
+    while (true)
+    {
+        handleOTA();
+        esp_task_wdt_reset();
+        vTaskDelay(pdMS_TO_TICKS(50));
     }
 }
 
@@ -239,6 +263,7 @@ void startRuntimeTasks()
     tasksOk = xTaskCreatePinnedToCore(taskSecurity, "security", 8192, NULL, 2, NULL, 1) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskAudit, "audit", 12288, NULL, 1, NULL, 1) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskCloud, "cloud", 12288, NULL, 1, NULL, 0) == pdPASS && tasksOk;
+    tasksOk = xTaskCreatePinnedToCore(taskOTA, "ota", 8192, NULL, 1, NULL, 0) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskWifi, "wifi", 4096, NULL, 1, NULL, 0) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskSystem, "system", 4096, NULL, 1, NULL, 0) == pdPASS && tasksOk;
 

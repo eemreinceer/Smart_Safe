@@ -104,6 +104,8 @@ void securityProcessAudit()
 static volatile int  s_failCount   = 0;
 static unsigned long s_lockUntil   = 0;
 static unsigned long s_alarmUntil  = 0;
+// Owned by taskSecurity. Zero means no learn capture to guard.
+static uint32_t s_learnedFieldSession = 0;
 static portMUX_TYPE  s_securityMux = portMUX_INITIALIZER_UNLOCKED;
 
 static bool deadlinePending(unsigned long deadline)
@@ -186,23 +188,52 @@ void securityHandleEvent(const SafeEvent& ev)
         return;
     }
 
+    if (ev.type == EVENT_START_LEARN)
+    {
+        if (!wifiIsConnected() || !remoteUnlockIsFresh(ev.requestedAtMs)) return;
+        constexpr uint32_t kLearnWindowMs = 30000;
+        lockSafe();
+        cardsStartLearn(kLearnWindowMs, ev.requestedAtMs);
+        return;
+    }
+
+    const bool isRfid = ev.type == EVENT_RFID_UID;
+    const bool remote = ev.type == EVENT_REMOTE_UNLOCK;
+    if ((isRfid || remote) &&
+        static_cast<uint32_t>(millis() - ev.queuedAt) > RFID_EVENT_MAX_AGE_MS)
+        return;
+
+    if (cardsActiveLearnRequest())
+    {
+        if (isRfid)
+        {
+            if (cardsLearnCapture(ev.id))
+            {
+                s_learnedFieldSession = ev.rfidFieldSession;
+                logEvent("CARD LEARNED");
+            }
+            // Keep the scan in learn mode even if the deadline expired during capture.
+            return;
+        }
+        if (remote) return;
+    }
+
+    if (isRfid && s_learnedFieldSession != 0 && ev.rfidFieldSession == s_learnedFieldSession)
+        return;
+
+    char cardName[kCardNameMax]{};
+    const bool authorized = isRfid &&
+        cardsLookup(ev.id, cardName, sizeof(cardName)) != CARD_NONE;
     const bool lockedDown = securityIsLockedDown();
     const bool inAlarm    = (getState() == STATE_ALARM);
 
     // ── YETKİSİZ: Lockdown veya alarm aktif olsa bile her okumada anlık fotoğraf + Firebase logu gönderilir
-    if (ev.type == EVENT_UNAUTHORIZED)
+    if (ev.type == EVENT_UNAUTHORIZED || (isRfid && !authorized))
     {
         lockSafe();
-
-        // Admin öğrenme modu: okutulan ilk kartın UID'si yakalanır; deneme/lockdown sayılmaz.
-        if (strncmp(ev.id, "UID:", 4) == 0 && cardsLearnCapture(ev.id + 4))
-        {
-            Serial.printf("[SEC] Ogrenme modu: kart yakalandi (%s)\n", ev.id + 4);
-            logEvent("CARD LEARNED");
-            return;
-        }
-
-        const char* method = (ev.id[0] != '\0') ? ev.id : "UNKNOWN";
+        char uidLabel[sizeof(ev.id)];
+        if (isRfid) snprintf(uidLabel, sizeof(uidLabel), "UID:%.20s", ev.id);
+        const char* method = isRfid ? uidLabel : (ev.id[0] ? ev.id : "UNKNOWN");
 
         if (lockedDown || inAlarm)
         {
@@ -247,28 +278,18 @@ void securityHandleEvent(const SafeEvent& ev)
         return;
     }
 
-    // Ağ/kamera beklerken biriken eski yetkili kart, gecikmeli olarak kapıyı açmamalı.
-    if (static_cast<uint32_t>(millis() - ev.queuedAt) > RFID_EVENT_MAX_AGE_MS)
+    if (authorized || remote)
     {
-        Serial.println("[SEC] Eski RFID event reddedildi");
-        return;
-    }
-
-    // ── YETKİLİ ──────────────────────────────
-    if (ev.type == EVENT_AUTHORIZED || ev.type == EVENT_REMOTE_UNLOCK)
-    {
-        const bool remote = ev.type == EVENT_REMOTE_UNLOCK;
         if (remote && (!wifiIsConnected() || !remoteUnlockIsFresh(ev.requestedAtMs) || !isSafeLocked()))
         {
             Serial.println("[SEC] Uzaktan acma reddedildi");
             return;
         }
-        const char* method = remote ? "REMOTE" : ev.id;
+        const char* method = remote ? "REMOTE" : cardName;
         Serial.printf("[SEC] Yetkili giris: %s\n", method);
         setState(STATE_AUTHORIZED);
 
-        unlockSafe();
-        if (remote && isSafeLocked())
+        if (!unlockSafe())
         {
             setState(STATE_IDLE);
             return;

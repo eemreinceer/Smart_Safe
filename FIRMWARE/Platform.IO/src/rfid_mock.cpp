@@ -12,7 +12,8 @@
 
 #include <Arduino.h>
 #include "rfid.h"
-#include "cards.h"
+
+static uint32_t s_fieldSession = 1;
 
 static void writeMockCardInfo(char* outCardInfo, size_t outCardInfoSize, const char* text)
 {
@@ -26,7 +27,7 @@ void initRFID()
     Serial.println("[MOCK-RFID] Komut: RFID:AABBCCDD");
 }
 
-int readRFID(char* outCardInfo, size_t outCardInfoSize)
+int readRFID(char* outCardInfo, size_t outCardInfoSize, uint32_t& fieldSession)
 {
     writeMockCardInfo(outCardInfo, outCardInfoSize, "");
 
@@ -36,6 +37,13 @@ int readRFID(char* outCardInfo, size_t outCardInfoSize)
     String input = Serial.readStringUntil('\n');
     input.trim();
     input.toUpperCase();
+
+    // Consecutive scans are in the same field session until explicit removal.
+    if (input == "RFID:REMOVE")
+    {
+        if (++s_fieldSession == 0) ++s_fieldSession;
+        return -1;
+    }
 
     if (!input.startsWith("RFID:"))
         return -1;
@@ -51,20 +59,9 @@ int readRFID(char* outCardInfo, size_t outCardInfoSize)
         return -2;
     }
 
-    char label[kCardNameMax];
-    const CardMatch match = cardsLookup(uid.c_str(), label, sizeof(label));
-    if (match != CARD_NONE)
-    {
-        Serial.printf("[MOCK-RFID] ✅ Yetkili kart: %s (%s)\n", uid.c_str(), label);
-        writeMockCardInfo(outCardInfo, outCardInfoSize, label);
-        return match;
-    }
-
-    Serial.printf("[MOCK-RFID] ❌ Yetkisiz kart: %s\n", uid.c_str());
-    char unauthLabel[32];
-    snprintf(unauthLabel, sizeof(unauthLabel), "UID:%s", uid.c_str());
-    writeMockCardInfo(outCardInfo, outCardInfoSize, unauthLabel);
-    return -2;
+    fieldSession = s_fieldSession;
+    writeMockCardInfo(outCardInfo, outCardInfoSize, uid.c_str());
+    return 1;
 }
 
 #endif

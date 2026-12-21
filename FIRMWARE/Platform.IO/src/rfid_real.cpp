@@ -9,6 +9,7 @@
 #include "freertos/task.h"
 #include "rfid.h"
 #include "cards.h"
+#include "rfid_field.h"
 
 // RST pini donanımda 3.3V'a sabit bağlı
 MFRC522 rfid(RFID_SS_PIN, MFRC522::UNUSED_PIN);
@@ -19,6 +20,8 @@ constexpr uint8_t  kActivationAttempts    = 4;
 constexpr uint32_t kActivationRetryMs     = 12;
 constexpr uint8_t  kAbsentPollsForRemoval = 3;
 
+RfidFieldSession s_field;
+
 bool    s_targetPresent = false;
 bool    s_pendingNoUid  = false;
 uint8_t s_absentPolls   = 0;
@@ -27,6 +30,7 @@ struct ProbeResult
 {
     bool    detected;
     bool    uidValid;
+    bool    absenceConfirmed;
     uint8_t uidBytes[10];
     uint8_t uidSize;
 };
@@ -57,6 +61,7 @@ bool probeAttempt(ProbeResult& out)
     uint8_t atqaLen = sizeof(atqa);
 
     MFRC522::StatusCode st = rfid.PICC_RequestA(atqa, &atqaLen);
+    const bool requestTimedOut = st == MFRC522::STATUS_TIMEOUT;
     if (st != MFRC522::STATUS_OK && st != MFRC522::STATUS_COLLISION)
     {
         atqaLen = sizeof(atqa);
@@ -64,7 +69,10 @@ bool probeAttempt(ProbeResult& out)
     }
 
     if (st != MFRC522::STATUS_OK && st != MFRC522::STATUS_COLLISION)
+    {
+        out.absenceConfirmed = requestTimedOut && st == MFRC522::STATUS_TIMEOUT;
         return false;
+    }
 
     out.detected = true;
 
@@ -84,6 +92,7 @@ bool probeAttempt(ProbeResult& out)
 ProbeResult probeField()
 {
     ProbeResult best{};
+    best.absenceConfirmed = true;
     for (uint8_t attempt = 0; attempt < kActivationAttempts; ++attempt)
     {
         ProbeResult current{};
@@ -93,6 +102,7 @@ ProbeResult probeField()
             if (current.uidValid)
                 return best;
         }
+        best.absenceConfirmed = best.absenceConfirmed && current.absenceConfirmed;
         if (attempt + 1 < kActivationAttempts)
             vTaskDelay(pdMS_TO_TICKS(kActivationRetryMs));
     }
@@ -122,11 +132,12 @@ void initRFID()
 }
 
 // ── Kart Okuma ───────────────────────────────
-int readRFID(char* outCardInfo, size_t outCardInfoSize)
+int readRFID(char* outCardInfo, size_t outCardInfoSize, uint32_t& fieldSession)
 {
     writeCardInfo(outCardInfo, outCardInfoSize, "");
 
     const ProbeResult probe = probeField();
+    fieldSession = s_field.observe(probe.absenceConfirmed, millis());
 
     if (probe.detected && probe.uidValid)
     {
@@ -141,20 +152,8 @@ int readRFID(char* outCardInfo, size_t outCardInfoSize)
         const String uid = uidBytesToHex(probe.uidBytes, probe.uidSize);
         Serial.printf("[RFID] 📡 Kart okundu → UID: %s\n", uid.c_str());
 
-        char label[kCardNameMax];
-        const CardMatch match = cardsLookup(uid.c_str(), label, sizeof(label));
-        if (match != CARD_NONE)
-        {
-            Serial.printf("[RFID] ✅ Yetkili kart (%s)\n", label);
-            writeCardInfo(outCardInfo, outCardInfoSize, label);
-            return match;
-        }
-
-        Serial.printf("[RFID] ❌ Yetkisiz kart: %s\n", uid.c_str());
-        char unauthLabel[32];
-        snprintf(unauthLabel, sizeof(unauthLabel), "UID:%s", uid.c_str());
-        writeCardInfo(outCardInfo, outCardInfoSize, unauthLabel);
-        return -2;
+        writeCardInfo(outCardInfo, outCardInfoSize, uid.c_str());
+        return 1;
     }
 
     if (probe.detected && !probe.uidValid)

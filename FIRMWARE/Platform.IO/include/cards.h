@@ -25,9 +25,9 @@ CardMatch cardsLookup(const char* uid, char* label, size_t labelSize);
 bool      cardsReplaceManaged(const ManagedCard* cards, size_t count);
 size_t    cardsManagedCount();
 
-// Öğrenme modu: pencere açıkken okutulan ilk yetkisiz kartın UID'si yakalanır.
-void cardsStartLearn(uint32_t durationMs);
-bool cardsLearnActive();
+// Öğrenme modu: pencere açıkken okutulan ilk geçerli kartın UID'si yakalanır.
+void cardsStartLearn(uint32_t durationMs, uint64_t requestId);
+uint64_t cardsActiveLearnRequest();
 bool cardsLearnCapture(const char* uid);
-bool cardsPeekLearned(char* uidOut, size_t size);
-void cardsClearLearned();
+bool cardsPeekLearned(char* uidOut, size_t size, uint64_t& requestId);
+void cardsClearLearned(uint64_t requestId);

@@ -302,7 +302,7 @@ void initFirebase()
     initFirebaseStructure();
     #endif
 
-    updateDeviceStatus();
+    updateDeviceStatus(0);
 }
 
 bool firebaseIsReady()
@@ -321,12 +321,14 @@ bool firebaseIsConfigured()
 // Cloud task only. An empty string means no verified snapshot this session.
 static String savedCards;
 
-bool updateDeviceStatus()
+bool updateDeviceStatus(uint64_t activeLearnId)
 {
     if (!firebaseReady) return false;
 
-    String body =
-        "{\"is_online\":true,"
+    char learnId[24];
+    snprintf(learnId, sizeof(learnId), "%llu", static_cast<unsigned long long>(activeLearnId));
+    String body = String("{\"learn_ready\":") + learnId + ","
+        "\"is_online\":true,"
         "\"cards_saved\":\"" + jsonEscape(savedCards) + "\","
         "\"remote_unlock\":true,"
         "\"is_locked\":" + String(isSafeLocked() ? "true" : "false") + ","
