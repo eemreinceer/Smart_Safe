@@ -96,6 +96,7 @@ let remoteUnlockPending = false;
 const HEARTBEAT_TIMEOUT_SECONDS = 180;
 const MAX_MANAGED_CARDS = 10;
 const LEARN_WINDOW_MS = 30000;
+const LEARN_RESPONSE_TIMEOUT_MS = LEARN_WINDOW_MS + 17000;
 let pendingLearnId = null;
 let cardsLoaded = false;
 const CARD_UID_PATTERN = /^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/;
@@ -120,6 +121,7 @@ function startDashboard() {
         statusError = '';
         lastStatusData = snapshot.val();
         updateUI(lastStatusData);
+        updateLearnReady(lastStatusData);
     }, (error) => {
         lastStatusData = null;
         statusError = String(error.code).toUpperCase().includes('PERMISSION_DENIED')
@@ -428,37 +430,49 @@ cardForm.addEventListener('submit', async (e) => {
     }
 });
 
+function updateLearnReady(data) {
+    if (!isAdmin || !isOnline || !pendingLearnId || data?.learn_ready !== pendingLearnId) return;
+    cardLearnStatus.textContent = 'Cihaz hazır. Kartı okuyucuya yaklaştırın.';
+}
+
 cardLearnButton.addEventListener('click', async () => {
     if (!isAdmin) return;
     const user = auth.currentUser;
     cardUidInput.value = '';
     cardLearnButton.disabled = true;
+    cardLearnStatus.textContent = 'Cihazın öğrenme onayı bekleniyor.';
+    let requestId = null;
     try {
         const [connected, offset] = await Promise.all([
             db.ref('.info/connected').once('value'),
             db.ref('.info/serverTimeOffset').once('value')
         ]);
+        if (auth.currentUser !== user) return;
         if (connected.val() !== true || !Number.isFinite(offset.val())) {
-            cardLearnStatus.textContent = 'Firebase bağlantısı hazır değil.'; return;
+            cardLearnStatus.textContent = 'Firebase bağlantısı hazır değil.';
+            return;
         }
-        if (auth.currentUser !== user) return;
-        const id = Date.now() + offset.val();
-        await db.ref('/safe_001/control/learn').set(id);
-        if (auth.currentUser !== user) return;
-        pendingLearnId = id;
-        cardLearnStatus.textContent = 'Yeni kartı okuyucuya yaklaştırın (30 sn).';
+        requestId = Date.now() + offset.val();
+        pendingLearnId = requestId;
         learnTimer = setTimeout(() => {
             pendingLearnId = null;
             learnTimer = null;
             cardLearnButton.disabled = false;
             cardLearnStatus.textContent = 'Süre doldu. Kart yakalanmadı.';
-        }, LEARN_WINDOW_MS + 8000);
+        }, LEARN_RESPONSE_TIMEOUT_MS);
+        await db.ref('/safe_001/control/learn').set(requestId);
     } catch {
-        if (auth.currentUser === user) cardLearnStatus.textContent = 'Öğrenme isteği reddedildi.';
+        if (auth.currentUser === user && requestId !== null && pendingLearnId === requestId) {
+            clearTimeout(learnTimer);
+            learnTimer = null;
+            pendingLearnId = null;
+            cardLearnStatus.textContent = 'Öğrenme isteği reddedildi.';
+        }
     } finally {
         if (auth.currentUser === user && !pendingLearnId) cardLearnButton.disabled = false;
     }
 });
+
 
 function setLock(locked) {
     if (locked !== true && locked !== false) {

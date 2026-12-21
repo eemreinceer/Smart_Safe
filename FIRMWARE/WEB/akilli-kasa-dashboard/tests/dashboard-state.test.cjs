@@ -99,6 +99,10 @@ vm.runInContext('isAdmin = true; pendingLearnId = 42; attachLearnedListener()', 
 const learned = id => listeners.get('/safe_001/control/learned').value({
     val: () => ({ requestId: id, uid: '11223344', at: Date.now() })
 });
+status({ ...ready, learn_ready: 41 });
+assert.doesNotMatch(text('card-learn-status'), /Cihaz hazır/);
+status({ ...ready, learn_ready: 42 });
+assert.match(text('card-learn-status'), /Cihaz hazır/);
 learned(41);
 assert.equal(element('card-uid').value, '', 'ignore previous result');
 learned(42);
