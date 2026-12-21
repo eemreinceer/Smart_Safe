@@ -10,9 +10,16 @@
 // RX=-1 → bağlı değil, sadece TX kullanılıyor
 HardwareSerial dfSerial(1);
 DFRobotDFPlayerMini dfplayer;
+static SemaphoreHandle_t alarmMutex = NULL;
 
 void initAlarm()
 {
+    alarmMutex = xSemaphoreCreateMutex();
+    if (alarmMutex == NULL)
+    {
+        Serial.println("[ALARM] Mutex olusturulamadi; ses devre disi");
+        return;
+    }
     // RX pini -1 → bağlı değil
     dfSerial.begin(9600, SERIAL_8N1, -1, DF_TX);
 
@@ -21,20 +28,28 @@ void initAlarm()
         Serial.println("[ALARM] ❌ DFPlayer başlatılamadı");
     else
     {
-        dfplayer.volume(25);   // 0-30 arası ses seviyesi
-        Serial.println("[ALARM] ✅ DFPlayer hazır");
+        dfplayer.volume(DF_ALARM_VOLUME);
+        Serial.println("[ALARM] TX hazir; tek yonlu UART ile modul/SD dogrulanamaz");
     }
 }
 
 void triggerAlarm()
 {
     Serial.println("[ALARM] 🚨 Alarm tetiklendi!");
-    dfplayer.play(1);   // SD karttaki 001.mp3 dosyasını çal
+    if (alarmMutex && xSemaphoreTake(alarmMutex, pdMS_TO_TICKS(100)) == pdTRUE)
+    {
+        dfplayer.playMp3Folder(DF_ALARM_TRACK); // /mp3/0001.mp3
+        xSemaphoreGive(alarmMutex);
+    }
 }
 
 void stopAlarm()
 {
-    dfplayer.stop();
+    if (alarmMutex && xSemaphoreTake(alarmMutex, pdMS_TO_TICKS(100)) == pdTRUE)
+    {
+        dfplayer.stop();
+        xSemaphoreGive(alarmMutex);
+    }
     Serial.println("[ALARM] Alarm durduruldu");
 }
 

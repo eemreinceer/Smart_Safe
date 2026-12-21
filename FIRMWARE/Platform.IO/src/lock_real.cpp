@@ -5,49 +5,75 @@
 #include <Arduino.h>
 #include "lock.h"
 
-static volatile bool s_isLocked = true;
-static volatile unsigned long s_unlockUntil = 0;
+static bool s_isLocked = true;
+static unsigned long s_unlockUntil = 0;
+static bool s_unlockInhibited = false;
+static portMUX_TYPE s_lockMux = portMUX_INITIALIZER_UNLOCKED;
 
 void initLock()
 {
-    pinMode(RELAY_PIN, OUTPUT);
     digitalWrite(RELAY_PIN, LOW);
+    pinMode(RELAY_PIN, OUTPUT);
     s_isLocked = true;
     s_unlockUntil = 0;
-    Serial.println("[LOCK] ✅ Kilit hazır");
+    s_unlockInhibited = false;
 }
 
 void unlockSafe()
 {
     Serial.println("[LOCK] 🔓 Kilit açılıyor...");
 
-    digitalWrite(RELAY_PIN, HIGH);
-    s_isLocked = false;
+    portENTER_CRITICAL(&s_lockMux);
+    if (s_unlockInhibited)
+    {
+        portEXIT_CRITICAL(&s_lockMux);
+        return;
+    }
     s_unlockUntil = millis() + LOCK_OPEN_DURATION_MS;
+    s_isLocked = false;
+    digitalWrite(RELAY_PIN, HIGH);
+    portEXIT_CRITICAL(&s_lockMux);
 }
 
 void lockSafe()
 {
     Serial.println("[LOCK] 🔒 Kilit kilitlendi");
+    portENTER_CRITICAL(&s_lockMux);
     digitalWrite(RELAY_PIN, LOW);
     s_isLocked = true;
     s_unlockUntil = 0;
+    portEXIT_CRITICAL(&s_lockMux);
 }
 
 void serviceLock()
 {
+    bool closed = false;
+    portENTER_CRITICAL(&s_lockMux);
     if (!s_isLocked && static_cast<long>(millis() - s_unlockUntil) >= 0)
     {
         digitalWrite(RELAY_PIN, LOW);
         s_isLocked = true;
         s_unlockUntil = 0;
-        Serial.println("[LOCK] 🔒 Kilit kapandı");
+        closed = true;
     }
+    portEXIT_CRITICAL(&s_lockMux);
+    if (closed) Serial.println("[LOCK] 🔒 Kilit kapandı");
 }
 
 bool isSafeLocked()
 {
-    return s_isLocked;
+    portENTER_CRITICAL(&s_lockMux);
+    const bool locked = s_isLocked;
+    portEXIT_CRITICAL(&s_lockMux);
+    return locked;
+}
+
+void inhibitUnlocks()
+{
+    portENTER_CRITICAL(&s_lockMux);
+    s_unlockInhibited = true;
+    portEXIT_CRITICAL(&s_lockMux);
+    lockSafe();
 }
 
 #endif

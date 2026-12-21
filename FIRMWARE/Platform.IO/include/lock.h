@@ -5,6 +5,7 @@ void initLock();
 void unlockSafe();
 void lockSafe();
 void serviceLock();
+void inhibitUnlocks(); // OTA başladıktan sonra reboot'a kadar açmayı engeller.
 bool isSafeLocked();
 
 #endif

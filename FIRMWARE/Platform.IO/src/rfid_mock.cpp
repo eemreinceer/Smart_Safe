@@ -12,6 +12,13 @@
 
 #include <Arduino.h>
 #include "rfid.h"
+#include "cards.h"
+
+static void writeMockCardInfo(char* outCardInfo, size_t outCardInfoSize, const char* text)
+{
+    if (outCardInfo && outCardInfoSize > 0)
+        snprintf(outCardInfo, outCardInfoSize, "%s", text);
+}
 
 void initRFID()
 {
@@ -19,8 +26,10 @@ void initRFID()
     Serial.println("[MOCK-RFID] Komut: RFID:AABBCCDD");
 }
 
-int readRFID()
+int readRFID(char* outCardInfo, size_t outCardInfoSize)
 {
+    writeMockCardInfo(outCardInfo, outCardInfoSize, "");
+
     if (!Serial.available())
         return -1;
 
@@ -37,20 +46,24 @@ int readRFID()
     // Yetkili UID listesiyle karşılaştır
     if (uid.length() != 8 && uid.length() != 14 && uid.length() != 20)
     {
-        Serial.println("[MOCK-RFID] Gecersiz UID uzunlugu");
+        Serial.println("[MOCK-RFID] Gecersiz UID uzunlugu (yetkisiz)");
+        writeMockCardInfo(outCardInfo, outCardInfoSize, "UID:INVALID");
         return -2;
     }
 
-    for (int i = 0; i < AUTHORIZED_UID_COUNT; i++)
+    char label[kCardNameMax];
+    const CardMatch match = cardsLookup(uid.c_str(), label, sizeof(label));
+    if (match != CARD_NONE)
     {
-        if (String(AUTHORIZED_UIDS[i]).length() > 0 && uid == String(AUTHORIZED_UIDS[i]))
-        {
-            Serial.printf("[MOCK-RFID] ✅ Yetkili kart: %s\n", uid.c_str());
-            return i + 1;   // 1'den başlayan kart index'i
-        }
+        Serial.printf("[MOCK-RFID] ✅ Yetkili kart: %s (%s)\n", uid.c_str(), label);
+        writeMockCardInfo(outCardInfo, outCardInfoSize, label);
+        return match;
     }
 
     Serial.printf("[MOCK-RFID] ❌ Yetkisiz kart: %s\n", uid.c_str());
+    char unauthLabel[32];
+    snprintf(unauthLabel, sizeof(unauthLabel), "UID:%s", uid.c_str());
+    writeMockCardInfo(outCardInfo, outCardInfoSize, unauthLabel);
     return -2;
 }
 

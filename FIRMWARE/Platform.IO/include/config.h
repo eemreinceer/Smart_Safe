@@ -21,9 +21,12 @@
 // ══════════════════════════════════════════════
 // Wokwi simulator için Wokwi-GUEST kullanın (şifresiz, internet açık).
 // Gerçek donanımda kendi WiFi'nızı yazın.
-#if __has_include("secrets.h")
+#if !SIMULATION_MODE && __has_include("secrets.h")
 #include "secrets.h"
+#define HAS_DEVICE_SECRETS 1
 #else
+#define HAS_DEVICE_SECRETS 0
+#if SIMULATION_MODE
 #define WIFI_SSID                 "Wokwi-GUEST"
 #define WIFI_PASSWORD             ""
 #define FIREBASE_API_KEY          ""
@@ -32,13 +35,27 @@
 #define FIREBASE_AUTH_PASSWORD    ""
 #define FIREBASE_ROOT_CA_PEM      ""
 #define OTA_PASSWORD_HASH         ""
-#if SIMULATION_MODE
 #define AUTHORIZED_UID_1          "A1B2C3D4"
-#else
-#define AUTHORIZED_UID_1          ""
-#endif
 #define AUTHORIZED_UID_2          ""
 #define AUTHORIZED_UID_3          ""
+#else
+// Real hardware must never inherit simulator credentials or a demo UID.
+#define WIFI_SSID                 ""
+#define WIFI_PASSWORD             ""
+#define FIREBASE_API_KEY          ""
+#define FIREBASE_DATABASE_URL     ""
+#define FIREBASE_AUTH_EMAIL       ""
+#define FIREBASE_AUTH_PASSWORD    ""
+#define FIREBASE_ROOT_CA_PEM      ""
+#define OTA_PASSWORD_HASH         ""
+#define AUTHORIZED_UID_1          ""
+#define AUTHORIZED_UID_2          ""
+#define AUTHORIZED_UID_3          ""
+#endif
+#endif
+
+#ifndef DEVICE_SECRETS_PROVISIONED
+#define DEVICE_SECRETS_PROVISIONED 0
 #endif
 
 // ══════════════════════════════════════════════
@@ -59,7 +76,7 @@
 //  Cihaz Bilgileri
 // ══════════════════════════════════════════════
 #define DEVICE_ID       "safe_001"
-#define FIRMWARE_VER    "1.0.0"
+#define FIRMWARE_VER    "1.1.2"
 
 // ══════════════════════════════════════════════
 //  Sistem Ayarları
@@ -68,28 +85,42 @@
 #define ALARM_DURATION_MS     10000
 #define MAX_FAIL_ATTEMPTS     3
 #define LOCK_OPEN_DURATION_MS 3000
+#define RFID_EVENT_MAX_AGE_MS 2000
 
 // ══════════════════════════════════════════════
 //  Yetkili RFID Kart UID'leri
-//  Format: 4 byte hex, büyük harf, örn: "A1B2C3D4"
-//  Kartını okumak için SIMULATION_MODE=false yap,
-//  Serial Monitor'da UID otomatik yazdırılır.
+//  OWNER = AUTHORIZED_UID_1 (derleme zamanında gömülü, silinemez).
+//  Ek yetkili kartlar web panelinden admin tarafından yönetilir;
+//  listede olmayan tüm kart/NFC okumaları yetkisiz kabul edilir.
+//  Format: 4/7/10 byte UID, 8/14/20 büyük harf hex karakter.
 // ══════════════════════════════════════════════
-#define AUTHORIZED_UID_COUNT 3
-static const char* AUTHORIZED_UIDS[AUTHORIZED_UID_COUNT] = {
-    AUTHORIZED_UID_1,
-    AUTHORIZED_UID_2,
-    AUTHORIZED_UID_3
-};
+// AUTHORIZED_UID_1 gömülü OWNER kartıdır (cards.cpp). Ek kartlar panelden yönetilir.
 
 #if REQUIRE_PROVISIONING
+static_assert(HAS_DEVICE_SECRETS,
+              "Production firmware requires include/secrets.h");
+static_assert(DEVICE_SECRETS_PROVISIONED == 1,
+              "Set DEVICE_SECRETS_PROVISIONED to 1 after replacing every template value");
 static_assert(sizeof(AUTHORIZED_UID_1) > 1,
               "Production firmware requires at least AUTHORIZED_UID_1 in secrets.h");
+static_assert(sizeof(WIFI_SSID) > 1,
+              "Production firmware requires WIFI_SSID in secrets.h");
+static_assert(sizeof(FIREBASE_API_KEY) > 1,
+              "Production firmware requires FIREBASE_API_KEY in secrets.h");
+static_assert(sizeof(FIREBASE_DATABASE_URL) > 1,
+              "Production firmware requires FIREBASE_DATABASE_URL in secrets.h");
+static_assert(sizeof(FIREBASE_AUTH_EMAIL) > 1,
+              "Production firmware requires FIREBASE_AUTH_EMAIL in secrets.h");
+static_assert(sizeof(FIREBASE_AUTH_PASSWORD) > 1,
+              "Production firmware requires FIREBASE_AUTH_PASSWORD in secrets.h");
+static_assert(sizeof(FIREBASE_ROOT_CA_PEM) > 1,
+              "Production firmware requires FIREBASE_ROOT_CA_PEM in secrets.h");
 #endif
 
 // ══════════════════════════════════════════════
 //  Pin Tanımları (GERÇEK DONANIM)
-//  ESP32-CAM AI Thinker uyumlu
+//  ESP32-CAM AI Thinker, SCH-R7 netlist ile doğrulandı.
+//  microSD kullanılamaz; GPIO4 onboard flash LED ile paylaşılır.
 // ══════════════════════════════════════════════
 #if !SIMULATION_MODE
 
@@ -106,6 +137,8 @@ static_assert(sizeof(AUTHORIZED_UID_1) > 1,
     // DFPlayer Mini — UART (tek yönlü, sadece TX)
     #define DF_TX           12   // ESP32 TX → DFPlayer RX
     // DF_RX bağlı değil, ACK devre dışı
+    #define DF_ALARM_VOLUME  10   // İlk fiziksel test için düşük seviye (0..30)
+    #define DF_ALARM_TRACK   1    // /mp3/0001.mp3
 
 #endif
 

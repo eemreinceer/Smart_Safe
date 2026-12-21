@@ -1,12 +1,9 @@
 #ifndef RFID_H
 #define RFID_H
 
-void initRFID();
+#include <stddef.h>
 
-// Dönüş değerleri:
-//  >0   → yetkili kart (kart index numarası)
-//  -1   → kart yok / bekleniyor
-//  -2   → yetkisiz kart
-int readRFID();
+void initRFID();
+int  readRFID(char* outCardInfo = nullptr, size_t outCardInfoSize = 0);
 
 #endif

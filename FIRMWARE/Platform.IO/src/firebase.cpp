@@ -6,12 +6,16 @@
 #include "config.h"
 #include "systemstate.h"
 #include "lock.h"
+#include "photo_heap_probe.h"
+#include "cards.h"
 
 #include <Arduino.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <time.h>
+#include <sys/time.h>
+#include "esp_task_wdt.h"
 
 static bool              firebaseReady = false;
 static const char*       DB_HOST       = DATABASE_URL;
@@ -79,6 +83,7 @@ static bool loginFirebase()
     WiFiClientSecure client;
     client.setCACert(FIREBASE_ROOT_CA_PEM);
     client.setTimeout(10);
+    client.setHandshakeTimeout(5);
 
     HTTPClient http;
     String url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + String(API_KEY);
@@ -91,13 +96,20 @@ static bool loginFirebase()
 
     http.addHeader("Content-Type", "application/json");
     http.setTimeout(8000);
+    http.setConnectTimeout(3000);
 
     String body = "{\"email\":\"" + jsonEscape(FIREBASE_AUTH_EMAIL) + "\",\"password\":\"" + jsonEscape(FIREBASE_AUTH_PASSWORD) + "\",\"returnSecureToken\":true}";
     
     Serial.println("[FB-AUTH] POST gonderiliyor...");
-    int code = http.POST(body);
-    String response = http.getString();
-    http.end();
+    int code;
+    String response;
+    {
+        PhotoHeapWindow heapWindow(PhotoHeapPhase::FirebaseAuth, "firebase_auth", body.length());
+        code = http.POST(body);
+        response = http.getString();
+        http.end();
+        heapWindow.setHttpStatus(code);
+    }
 
     Serial.printf("[FB-AUTH] Yanit: HTTP %d\n", code);
 
@@ -142,7 +154,10 @@ static bool loginFirebase()
 static bool restRequest(const String& method,
                         const String& path,
                         const String& body,
-                        String&       response)
+                        String&       response,
+                        String*      responseEtag = nullptr,
+                        const char*  ifMatch = nullptr,
+                        const char*  heapLabel = "firebase_rest")
 {
     if (!wifiIsConnected()) return false;
 
@@ -164,6 +179,7 @@ static bool restRequest(const String& method,
         Serial.println("[FB] Mutex timeout, istek atlandi");
         return false;
     }
+    esp_task_wdt_reset();
 
     // Mutex sonrası tekrar kontrol
     if (ESP.getFreeHeap() < 60000)
@@ -186,11 +202,15 @@ static bool restRequest(const String& method,
     }
 
     WiFiClientSecure client;
+    esp_task_wdt_reset();
     client.setCACert(FIREBASE_ROOT_CA_PEM);
+    client.setHandshakeTimeout(5);
     client.setTimeout(10); // 10 sn TCP timeout — SSL donma önlemi
 
     HTTPClient http;
-    String url = String(DB_HOST) + path + ".json";
+    String root(DB_HOST);
+    while (root.endsWith("/")) root.remove(root.length() - 1);
+    String url = root + path + ".json";
     if (idToken != "")
     {
         url += "?auth=" + idToken;
@@ -204,16 +224,29 @@ static bool restRequest(const String& method,
     }
 
     http.addHeader("Content-Type", "application/json");
+    if (responseEtag)
+    {
+        const char* headers[] = {"ETag"};
+        http.collectHeaders(headers, 1);
+        http.addHeader("X-Firebase-ETag", "true");
+    }
+    if (ifMatch) http.addHeader("If-Match", ifMatch);
     http.setTimeout(8000);
+    http.setConnectTimeout(3000);
 
     int code;
-    if      (method == "PATCH") code = http.PATCH(body);
-    else if (method == "PUT")   code = http.PUT(body);
-    else if (method == "POST")  code = http.POST(body);
-    else                        code = http.GET();
+    {
+        PhotoHeapWindow heapWindow(PhotoHeapPhase::FirebaseRest, heapLabel, body.length());
+        if      (method == "PATCH") code = http.PATCH(body);
+        else if (method == "PUT")   code = http.PUT(body);
+        else if (method == "POST")  code = http.POST(reinterpret_cast<uint8_t*>(const_cast<char*>(body.c_str())), body.length());
+        else                        code = http.GET();
 
-    response = http.getString();
-    http.end();
+        response = http.getString();
+        if (responseEtag) *responseEtag = http.header("ETag");
+        http.end();
+        heapWindow.setHttpStatus(code);
+    }
     xSemaphoreGive(restMutex);
 
     if (code >= 200 && code < 300) return true;
@@ -285,15 +318,23 @@ bool firebaseIsConfigured()
 // ══════════════════════════════════════════════
 //  Cihaz durumu
 // ══════════════════════════════════════════════
+// Cloud task only. An empty string means no verified snapshot this session.
+static String savedCards;
+
 bool updateDeviceStatus()
 {
     if (!firebaseReady) return false;
 
     String body =
         "{\"is_online\":true,"
+        "\"cards_saved\":\"" + jsonEscape(savedCards) + "\","
+        "\"remote_unlock\":true,"
         "\"is_locked\":" + String(isSafeLocked() ? "true" : "false") + ","
-        "\"last_seen\":"  + String((int)time(nullptr)) + ","
+        "\"last_seen\":" + String(static_cast<uint32_t>(time(nullptr))) + ","
+        "\"heartbeat_ms\":{\".sv\":\"timestamp\"},"
         "\"ip\":\""       + WiFi.localIP().toString()  + "\","
+        "\"wifi_rssi_dbm\":" + String(WiFi.RSSI()) + ","
+        "\"uptime_s\":"     + String(millis() / 1000UL) + ","
         "\"freeHeap\":"   + String((int)ESP.getFreeHeap()) + ","
         "\"state\":\""    + String(getStateName(getState())) + "\","
         "\"firmware\":\"" + String(FIRMWARE_VER) + "\"}";
@@ -307,55 +348,59 @@ bool updateDeviceStatus()
 }
 
 // ══════════════════════════════════════════════
-//  Kilit durumu (anlık)
-// ══════════════════════════════════════════════
-bool updateLockState(bool isLocked)
-{
-    if (!firebaseReady) return false;
-
-    String body =
-        "{\"is_locked\":"  + String(isLocked ? "true" : "false") + ","
-        "\"last_seen\":"   + String((int)time(nullptr)) + ","
-        "\"state\":\""     + String(getStateName(getState())) + "\"}";
-
-    String resp;
-    if (restRequest("PATCH", "/safe_001/status", body, resp))
-    {
-        Serial.printf("[FB] Kilit: %s\n", isLocked ? "KILITLI" : "ACIK");
-        return true;
-    }
-    return false;
-}
-
-// ══════════════════════════════════════════════
 //  Log gönder
 // ══════════════════════════════════════════════
-bool sendLog(String status, String id, String photoBase64, uint32_t eventTimestamp)
+bool sendLog(const String& status, const String& id,
+             const char* photoData, size_t photoLen,
+             uint32_t eventTimestamp, const char* photoError)
 {
     if (!firebaseReady) return false;
-
-    if (eventTimestamp == 0)
-        eventTimestamp = static_cast<uint32_t>(time(nullptr));
 
     String body =
         "{\"event\":\""  + jsonEscape(status) + "\","
         "\"method\":\"" + jsonEscape(id)     + "\","
         "\"timestamp\":" + String(eventTimestamp) + ","
-        "\"state\":\""   + String(getStateName(getState())) + "\"";
+        "\"state\":\"" + jsonEscape(status) + "\","
+        "\"received_at\":{\".sv\":\"timestamp\"}";
 
-    if (photoBase64.length() > 0)
-        body += ",\"photo_base64\":\"" + photoBase64 + "\"";
+    const bool hasPhoto = (photoData != nullptr && photoLen > 0);
+    if (hasPhoto)
+    {
+        constexpr char kPhotoField[] = ",\"photo_base64\":\"";
+        if (!body.reserve(body.length() + sizeof(kPhotoField) + photoLen + 2))
+        {
+            Serial.println("[FB] Fotograf govdesi icin bellek ayrilamadi");
+            return false;
+        }
+        body += kPhotoField;
+        body += photoData;
+        body += '"';
+    }
+    else if (photoError)
+    {
+        body += ",\"photo_error\":\"" + jsonEscape(photoError) + "\"";
+    }
 
     body += "}";
 
     String resp;
-    if (restRequest("POST", "/safe_001/logs", body, resp))
+    const char* heapLabel = hasPhoto ? "firebase_photo" : "firebase_audit";
+    if (restRequest("POST", "/safe_001/logs", body, resp, nullptr, nullptr, heapLabel))
     {
         Serial.println("[FB] Log gonderildi");
         return true;
     }
     Serial.println("[FB] Log gonderilemedi");
     return false;
+}
+
+bool sendLog(const String& status, const String& id, const String& photoBase64,
+             uint32_t eventTimestamp, const char* photoError)
+{
+    return sendLog(status, id,
+                   photoBase64.length() > 0 ? photoBase64.c_str() : nullptr,
+                   photoBase64.length(),
+                   eventTimestamp, photoError);
 }
 
 // ══════════════════════════════════════════════
@@ -385,4 +430,137 @@ bool checkRemoteCommands(bool& alarmTrigger)
     }
 
     return true;
+}
+
+bool remoteUnlockIsFresh(uint64_t requestedAtMs)
+{
+    constexpr uint64_t kMaxAgeMs = 15000;
+    constexpr uint64_t kClockSkewMs = 1000;
+    timeval utc{};
+    if (gettimeofday(&utc, nullptr) != 0 || utc.tv_sec < 1700000000) return false;
+
+    const uint64_t nowMs = static_cast<uint64_t>(utc.tv_sec) * 1000 + utc.tv_usec / 1000;
+    return requestedAtMs > nowMs - kMaxAgeMs && requestedAtMs <= nowMs + kClockSkewMs;
+}
+
+bool claimRemoteUnlock(uint64_t& requestedAtMs)
+{
+    constexpr char kPath[] = "/safe_001/control/unlock";
+    String response;
+    String etag;
+    if (!firebaseReady || !restRequest("GET", kPath, "", response, &etag) || etag.isEmpty())
+        return false;
+
+    response.trim();
+    if (response.length() != 13) return false;
+    uint64_t timestamp = 0;
+    for (const char digit : response)
+    {
+        if (digit < '0' || digit > '9') return false;
+        timestamp = timestamp * 10 + (digit - '0');
+    }
+    if (!remoteUnlockIsFresh(timestamp)) return false;
+
+    // Retain the claimed timestamp so a retried client write cannot replay it.
+    const String claimed = "-" + response;
+    if (!restRequest("PUT", kPath, claimed, response, nullptr, etag.c_str())) return false;
+    requestedAtMs = timestamp;
+    return remoteUnlockIsFresh(timestamp);
+}
+
+// ══════════════════════════════════════════════
+//  Yetkili kart yönetimi
+// ══════════════════════════════════════════════
+static bool isHexUid(const String& s)
+{
+    const size_t len = s.length();
+    if (len != 8 && len != 14 && len != 20) return false;
+    for (size_t i = 0; i < len; ++i)
+        if (!isxdigit(static_cast<unsigned char>(s[i]))) return false;
+    return true;
+}
+
+// Yanıt: {"UID1":"ad1","UID2":"ad2"} veya null. RTDB kuralları isimde tırnak/ters bölüye
+// izin vermediği için tırnaklı token'lar sırayla anahtar, değer, anahtar, değer şeklindedir.
+bool syncManagedCards()
+{
+    if (!firebaseReady) return false;
+
+    savedCards = "";
+    String resp;
+    if (!restRequest("GET", "/safe_001/cards", "", resp)) return false;
+    resp.trim();
+
+    ManagedCard cards[kMaxManagedCards]{};
+    size_t count = 0;
+
+    if (resp != "null")
+    {
+        if (!resp.startsWith("{") || !resp.endsWith("}")) return false;
+        size_t pos = 0;
+        while (true)
+        {
+            const int keyStart = resp.indexOf('"', pos);
+            if (keyStart < 0) break;
+            const int keyEnd = resp.indexOf('"', keyStart + 1);
+            const int valStart = keyEnd < 0 ? -1 : resp.indexOf('"', keyEnd + 1);
+            const int valEnd = valStart < 0 ? -1 : resp.indexOf('"', valStart + 1);
+            if (keyEnd < 0 || valStart < 0 || valEnd < 0) return false;
+
+            const String uid  = resp.substring(keyStart + 1, keyEnd);
+            const String name = resp.substring(valStart + 1, valEnd);
+            if (!isHexUid(uid) || name.isEmpty() || name.length() >= kCardNameMax)
+                return false;   // beklenmeyen veri: mevcut listeyi bozma
+            if (count >= kMaxManagedCards)
+            {
+                Serial.println("[CARDS] Ek kart siniri asildi; liste reddedildi");
+                return false;
+            }
+
+            snprintf(cards[count].uid, sizeof(cards[count].uid), "%s", uid.c_str());
+            snprintf(cards[count].name, sizeof(cards[count].name), "%s", name.c_str());
+            ++count;
+            pos = valEnd + 1;
+        }
+    }
+
+    if (!cardsReplaceManaged(cards, count)) return false;
+    savedCards = resp;
+    return true;
+}
+
+bool checkLearnRequest(uint64_t& learnId)
+{
+    learnId = 0;
+    if (!firebaseReady) return false;
+
+    String resp;
+    String etag;
+    if (!restRequest("GET", "/safe_001/control/learn", "", resp, &etag) || etag.isEmpty()) return false;
+    resp.trim();
+    if (resp.length() != 13) return true;   // null veya 0: istek yok
+
+    uint64_t requestedAtMs = 0;
+    for (const char digit : resp)
+    {
+        if (digit < '0' || digit > '9') return true;
+        requestedAtMs = requestedAtMs * 10 + (digit - '0');
+    }
+    if (!remoteUnlockIsFresh(requestedAtMs)) return true;
+
+    // İsteği tüket; claim başarısızsa tekrar tetiklenmesin.
+    const String claimed = "-" + resp;
+    if (!restRequest("PUT", "/safe_001/control/learn", claimed, resp, nullptr, etag.c_str())) return false;
+    learnId = requestedAtMs;
+    return true;
+}
+
+bool publishLearnedCard(const char* uid, uint64_t learnId)
+{
+    if (!firebaseReady || !uid || uid[0] == '\0') return false;
+    char id[24];
+    snprintf(id, sizeof(id), "%llu", static_cast<unsigned long long>(learnId));
+    const String body = String("{\"requestId\":") + id + ",\"uid\":\"" + uid + "\",\"at\":{\".sv\":\"timestamp\"}}";
+    String resp;
+    return restRequest("PUT", "/safe_001/control/learned", body, resp);
 }

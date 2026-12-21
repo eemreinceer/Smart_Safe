@@ -21,7 +21,7 @@ mkfifo "$PIPE"
 cd "$(dirname "$0")"
 
 # Pipe'ı açık tut (writer process)
-exec 3>"$PIPE"
+exec 3<>"$PIPE"
 
 pio run -e esp32cam
 
@@ -51,7 +51,7 @@ echo "[TEST] === TEST 1: Yetkili RFID ==="
 echo "RFID:A1B2C3D4" >&3
 sleep 8
 
-grep -q "Yetkili giris: KART-1" "$LOG" || {
+grep -q "Yetkili giris: OWNER" "$LOG" || {
     echo "[TEST] Yetkili RFID sonucu gorulmedi" >&2
     exit 1
 }

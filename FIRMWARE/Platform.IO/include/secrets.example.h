@@ -2,6 +2,9 @@
 
 // Bu dosyayı secrets.h olarak kopyalayın. secrets.h Git tarafından izlenmez.
 // Gerçek değerleri asla commit etmeyin.
+// Tüm örnek değerleri gerçek yerel ayarlarla değiştirdikten sonra 1 yapın.
+#define DEVICE_SECRETS_PROVISIONED 0
+
 #define WIFI_SSID                 "YOUR_WIFI_SSID"
 #define WIFI_PASSWORD             "YOUR_WIFI_PASSWORD"
 #define FIREBASE_API_KEY          "YOUR_FIREBASE_WEB_API_KEY"

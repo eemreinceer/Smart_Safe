@@ -11,9 +11,9 @@ static void syncNTP()
     configTime(NTP_GMT_OFFSET, NTP_DAYLIGHT, NTP_SERVER);
     Serial.print("[NTP] Senkronize ediliyor");
 
-    struct tm ti;
+    struct tm ti{};
     int retry = 0;
-    while (!getLocalTime(&ti) && retry < 20)
+    while (retry < 20 && !getLocalTime(&ti, 100))
     {
         Serial.print(".");
         delay(500);
@@ -32,6 +32,12 @@ static void applySettings()
 // ─── İlk bağlantı (setup'ta, bloklar) ───────
 void wifiInit(int maxRetries)
 {
+    if (WIFI_SSID[0] == '\0')
+    {
+        Serial.println("[WiFi] Kimlik bilgisi yok; cihaz cevrimdisi baslatiliyor.");
+        return;
+    }
+
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
     WiFi.setSleep(false);
@@ -62,6 +68,7 @@ void wifiInit(int maxRetries)
 // ─── Yeniden bağlan (taskWifi'den çağrılır) ─
 void wifiReconnect()
 {
+    if (WIFI_SSID[0] == '\0') return;
     if (WiFi.status() == WL_CONNECTED) return;
 
     Serial.println("[WiFi] Baglanti koptu, yeniden baglaniyor...");

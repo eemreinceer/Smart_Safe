@@ -2,12 +2,21 @@
 #define CAMERA_H
 
 #include <Arduino.h>
+#include <stddef.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
+struct CapturedPhoto
+{
+    char*  data;
+    size_t length;
+};
+
 extern SemaphoreHandle_t cameraMutex;
 
-void   initCamera();
-String capturePhotoBase64();  // JPEG çek, base64 String döndür; hata varsa ""
+void          initCamera();
+CapturedPhoto capturePhotoBuffer(const char*& photoError);
+void          freeCapturedPhoto(CapturedPhoto& photo);
+String        capturePhotoBase64(const char*& photoError);
 
 #endif
