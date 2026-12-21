@@ -20,4 +20,5 @@ Public issue açıp credential, exploit veya kişisel veri yayınlamayın. GitHu
 - RC522 UID allowlist, klonlamaya dayanıklı authentication değildir.
 - `is_locked`, fiziksel kilit sensörü eklenene kadar commanded state'tir.
 - TLS certificate verification ve authenticated OTA zorunludur.
-- Cloud ve web paneli kilidi açamaz. Kilidi açan tek yetkilendirme yolu cihazdaki allowlist'e tanımlı fiziksel RFID karttır.
+- Kilidi açan yetkilendirme yolu cihazdaki allowlist'e tanımlı fiziksel RFID karttır. Allowlist iki kaynaktan oluşur: derleme zamanında gömülü `OWNER` kartı (`AUTHORIZED_UID_1`, panelden silinemez) ve yalnızca `admin` claim'i olan hesabın web panelinden yönettiği ek kartlar (`/safe_001/cards`, en fazla 10, cihazın NVS belleğinde saklanır).
+- Admin hesabı ele geçirilirse saldırgan kendi kartının UID'sini allowlist'e ekleyebilir; admin hesabını ayrı tut, güçlü parola/MFA kullan. Operator hesabı kart ekleyemez/silemez.

@@ -134,7 +134,7 @@
                 <section class="card card--lock" id="lock-card">
                     <div class="card__header">
                         <h2 class="card__title">Kilit Durumu</h2>
-                        <span class="card__badge" id="lock-badge">KİLİTLİ</span>
+                        <span class="card__badge" id="lock-badge">BİLİNMİYOR</span>
                     </div>
                     <div class="lock-display">
                         <div class="lock-ring" id="lock-ring">
@@ -155,10 +155,11 @@
                                 </svg>
                             </div>
                         </div>
-                        <p class="lock-display__text" id="lock-text">KİLİTLİ</p>
-                        <p class="lock-display__sub" id="lock-sub">Kasa güvenli durumda</p>
+                        <p class="lock-display__text" id="lock-text">BİLİNMİYOR</p>
+                        <p class="lock-display__sub" id="lock-sub">Cihaz verisi bekleniyor</p>
                     </div>
-                    <p class="lock-display__sub">Kilit yalnızca tanımlı fiziksel RFID kart ile açılabilir.</p>
+                    <button type="button" class="btn btn--unlock" id="remote-unlock" hidden disabled>Uzaktan Kilidi Aç</button>
+                    <p class="lock-display__sub" id="remote-unlock-status" role="status"></p>
                 </section>
 
                 <!-- Stats Cards Row -->
@@ -207,6 +208,28 @@
                             <p>Henüz kayıt yok</p>
                         </div>
                     </div>
+                </section>
+
+                <!-- Authorized Cards -->
+                <section class="card card--cards" id="cards-section">
+                    <div class="card__header">
+                        <h2 class="card__title">Yetkili Kartlar</h2>
+                        <span class="card__badge card__badge--ghost" id="cards-count">0 kart</span>
+                    </div>
+                    <ul class="cards-list" id="cards-list"></ul>
+                    <div class="cards-admin" id="cards-admin" hidden>
+                        <div class="cards-admin__row">
+                            <button type="button" class="btn btn--ghost" id="card-learn">Kart Ekle (Okut)</button>
+                            <span class="lock-display__sub" id="card-learn-status" role="status"></span>
+                        </div>
+                        <form class="cards-admin__row" id="card-form" autocomplete="off">
+                            <input type="text" id="card-uid" placeholder="Kart UID (8/14/20 hex)" maxlength="20" spellcheck="false" required>
+                            <input type="text" id="card-name" placeholder="Kart adı (ör. Ayşe)" maxlength="24" required>
+                            <button type="submit" class="btn btn--unlock" id="card-add">Ekle</button>
+                        </form>
+                    </div>
+                    <p class="lock-display__sub" id="cards-status" role="status"></p>
+                    <p class="lock-display__sub" id="cards-sync" role="status"></p>
                 </section>
             </div>
 

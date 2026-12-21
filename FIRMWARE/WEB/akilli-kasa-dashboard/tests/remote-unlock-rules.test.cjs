@@ -1,0 +1,93 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+// The emulator accepts unsigned fixture tokens. Keep all writes on loopback.
+const base = 'http://127.0.0.1:19011';
+const project = 'demo-smartsafe-' + Date.now();
+const base64 = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+function token(uid, claims) {
+    const iat = Math.floor(Date.now() / 1000);
+    const payload = {
+        iss: `https://securetoken.google.com/${project}`, aud: project,
+        iat, exp: iat + 3600, auth_time: iat, user_id: uid, sub: uid,
+        firebase: { sign_in_provider: 'custom' }, ...claims
+    };
+    return `${base64({ alg: 'none', typ: 'JWT' })}.${base64(payload)}.`;
+}
+
+function request(path, auth, { method = 'GET', data, headers } = {}) {
+    const query = new URLSearchParams({ ns: project });
+    if (auth && auth !== 'owner') query.set('auth', auth);
+    const authorization = auth === 'owner' ? { Authorization: 'Bearer owner' } : {};
+    return fetch(`${base}${path}.json?${query}`, {
+        method, headers: { 'Content-Type': 'application/json', ...authorization, ...headers },
+        body: data === undefined ? undefined : JSON.stringify(data)
+    });
+}
+
+async function run() {
+    const rules = JSON.parse(readFileSync(join(__dirname, '../database.rules.json'), 'utf8'));
+    const loaded = await request('/.settings/rules', 'owner', { method: 'PUT', data: rules });
+    assert.equal(loaded.status, 200, await loaded.text());
+
+    const admin = token('admin-test', { admin: true });
+    const operator = token('operator-test', { operator: true });
+    const device = token('device-test', { device_id: 'safe_001' });
+    const other = token('another-device', { device_id: 'other' });
+    const status = '/safe_001/status';
+    const nowValue = { '.sv': 'timestamp' };
+    assert.equal((await request(status, device, { method: 'PATCH', data: {
+        is_online: true, is_locked: true, last_seen: 0, heartbeat_ms: nowValue, state: 'LOCKDOWN'
+    } })).status, 200);
+    const heartbeat = await (await request(status, operator)).json();
+    assert.equal(heartbeat.last_seen, 0);
+    assert.ok(Math.abs(Date.now() - heartbeat.heartbeat_ms) < 5000);
+    const log = await request('/safe_001/logs', device, { method: 'POST', data: {
+        event: 'UNAUTHORIZED', method: 'UNKNOWN', timestamp: 0, received_at: nowValue
+    } });
+    assert.equal(log.status, 200);
+    const logKey = (await log.json()).name;
+    const incident = await (await request(`/safe_001/logs/${logKey}`, operator)).json();
+    assert.equal(incident.timestamp, 0, 'receiving an event must not invent the occurrence time');
+    assert.ok(Math.abs(Date.now() - incident.received_at) < 5000);
+    const path = '/safe_001/control/unlock';
+    const put = (auth, data, headers) => request(path, auth, { method: 'PUT', data, headers });
+    const deny = async promise => assert.equal((await promise).status, 401);
+    await deny(put(null, Date.now()));
+    await deny(put(operator, Date.now()));
+    await deny(put(device, Date.now()));
+    await deny(put(admin, Date.now() - 20000));
+    await deny(put(admin, Date.now() + 20000));
+    await deny(request(path, other));
+    await deny(request(path, operator));
+
+    const issuedAt = Date.now();
+    assert.equal((await put(admin, issuedAt)).status, 200);
+    await deny(put(admin, Date.now()));
+    const command = await request(path, device, { headers: { 'X-Firebase-ETag': 'true' } });
+    assert.equal(await command.json(), issuedAt);
+    const etag = command.headers.get('etag');
+    assert.ok(etag);
+    await deny(put(other, -issuedAt, { 'If-Match': etag }));
+
+    const simultaneous = await Promise.all([
+        put(device, -issuedAt, { 'If-Match': etag }),
+        put(device, -issuedAt, { 'If-Match': etag })
+    ]);
+    assert.equal(simultaneous.filter(response => response.ok).length, 1);
+    await deny(put(admin, issuedAt));
+    await deny(put(admin, issuedAt - 1));
+    assert.equal((await put(admin, Date.now())).status, 200);
+
+    const expired = Date.now() - 16000;
+    assert.equal((await put('owner', expired)).status, 200);
+    await deny(put(device, -expired));
+    assert.equal((await put(admin, Date.now())).status, 200);
+    console.log('PASS: role separation, server heartbeat, unknown event time, single claim, replay rejection, expiry');
+}
+
+run().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

@@ -28,10 +28,10 @@ ESP32-CAM firmware ---> MOSFET / solenoid lock
 Firebase RTDB <--------- device status and audit events
       ^
       |
-Authorized dashboard ---> alarm command request
+Admin dashboard ---> alarm and time-limited unlock requests
 ~~~
 
-The physical RFID decision is local to the device. The cloud and web dashboard do not directly unlock the safe.
+The physical RFID decision is local to the device. Admins can also request a three-second unlock in the dashboard. Firebase rules limit who can write requests. The device claims a request once and checks its 15-second lifetime and the current alarm and lockdown state before driving the lock.
 
 ## Repository map
 
@@ -41,6 +41,19 @@ The physical RFID decision is local to the device. The cloud and web dashboard d
 - 3D/ - Fusion 360 source files
 - docs/ - physical bring-up and acceptance checklist
 - SECURITY.md - security assumptions and reporting guidance
+
+Firmware responsibilities are split between startup orchestration
+(`src/main.cpp`), FreeRTOS runtime tasks (`src/tasks.cpp`), and hardware/service
+modules (`rfid`, `camera`, `lock`, `alarm`, Wi-Fi and Firebase). The
+`esp32cam` profile is for simulation; use `esp32cam-hardware` for physical
+bring-up. Real hardware without `include/secrets.h` starts offline with no
+authorized RFID UIDs. The production profile requires Wi-Fi, Firebase/TLS
+configuration and at least one UID at compile time. In the local secrets file,
+set `DEVICE_SECRETS_PROVISIONED` to `1` only after replacing every template value.
+
+## Yetkili kart yönetimi
+
+`OWNER` kartı `secrets.h` içindeki `AUTHORIZED_UID_1` ile derlemeye gömülüdür. Ek kartlar web panelindeki **Yetkili Kartlar** bölümünden (yalnızca `admin`) eklenip silinir: UID elle yazılabilir ya da **Kart Ekle (Okut)** ile cihaz 30 saniye içinde okutulan ilk kartın UID'sini yakalar. Cihaz listeyi ~20 sn'de bir senkronize eder ve NVS'e yazar; internet yokken son liste geçerlidir. Listede olmayan her kart yetkisiz erişim olarak fotoğrafla kaydedilir.
 
 ## Local configuration
 

@@ -15,11 +15,52 @@
           ".validate": "newData.hasChildren(['event', 'method', 'timestamp']) && newData.child('event').isString() && (newData.child('event').val() == 'AUTHORIZED' || newData.child('event').val() == 'UNAUTHORIZED') && newData.child('method').isString() && newData.child('method').val().length <= 32 && newData.child('timestamp').isNumber()"
         }
       },
+      "cards": {
+        ".read": "auth != null && (auth.token.device_id == 'safe_001' || auth.token.admin == true || auth.token.operator == true)",
+        "$uid": {
+          ".write": "auth != null && auth.token.admin == true",
+          ".validate": "$uid.matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9 _.-]{1,24}$/) && newData.val().toUpperCase() != 'OWNER' && newData.val().toUpperCase() != 'KART-1' && newData.val().toUpperCase() != 'REMOTE' && (newData.parent().parent().child('cardSlots/s0').val() == $uid || newData.parent().parent().child('cardSlots/s1').val() == $uid || newData.parent().parent().child('cardSlots/s2').val() == $uid || newData.parent().parent().child('cardSlots/s3').val() == $uid || newData.parent().parent().child('cardSlots/s4').val() == $uid || newData.parent().parent().child('cardSlots/s5').val() == $uid || newData.parent().parent().child('cardSlots/s6').val() == $uid || newData.parent().parent().child('cardSlots/s7').val() == $uid || newData.parent().parent().child('cardSlots/s8').val() == $uid || newData.parent().parent().child('cardSlots/s9').val() == $uid)"
+        }
+      },
       "control": {
+        "learn": {
+          ".read": "auth != null && auth.token.device_id == 'safe_001'",
+          ".write": "auth != null && newData.isNumber() && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (newData.val() > data.val() && newData.val() > 0 - data.val()))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber()"
+        },
+        "learned": {
+          ".read": "auth != null && auth.token.admin == true",
+          ".write": "auth != null && ((auth.token.device_id == 'safe_001' && newData.exists()) || (auth.token.admin == true && !newData.exists()))",
+          ".validate": "newData.hasChildren(['uid', 'at', 'requestId']) && newData.child('requestId').isNumber() && newData.child('requestId').val() == 0 - root.child('safe_001/control/learn').val() && newData.child('requestId').val() > now - 45000",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/)"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "requestId": {
+            ".validate": "newData.isNumber()"
+          }
+        },
         "alarm": {
           ".read": "auth != null && auth.token.device_id == 'safe_001'",
           ".write": "auth != null && ((auth.token.admin == true && newData.val() == 'TRIGGER') || (auth.token.device_id == 'safe_001' && newData.val() == 'IDLE'))",
           ".validate": "newData.isString()"
+        },
+        "unlock": {
+          ".read": "auth != null && auth.token.device_id == 'safe_001'",
+          ".write": "auth != null && newData.isNumber() && ((auth.token.admin == true && newData.val() > now - 5000 && newData.val() <= now + 1000 && (!data.exists() || (data.val() < 0 && newData.val() > 0 - data.val()) || (data.val() > 0 && data.val() <= now - 15000))) || (auth.token.device_id == 'safe_001' && data.val() > now - 15000 && data.val() <= now + 1000 && newData.val() == 0 - data.val()))",
+          ".validate": "newData.isNumber()"
+        }
+      },
+      "cardSlots": {
+        ".read": "auth != null && auth.token.admin == true",
+        "$slot": {
+          ".write": "auth != null && auth.token.admin == true && $slot.matches(/^s[0-9]$/) && (!data.exists() || newData.val() == data.val() || !newData.parent().parent().child('cards').child(data.val()).exists())",
+          ".validate": "newData.isString() && newData.val().matches(/^([0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20})$/) && newData.parent().parent().child('cards').child(newData.val()).exists()"
         }
       }
     }
