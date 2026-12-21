@@ -16,6 +16,7 @@ extern QueueHandle_t eventQueue;
 void          securityInit        ();               // queue oluşturur
 void          securityHandleEvent (const SafeEvent& ev); // auth/unauth işler
 void          securityProcessAudit();
+bool          securityHasPendingAudit();
 #if defined(PHOTO_HEAP_PROBE) && PHOTO_HEAP_PROBE
 void          queuePhotoHeapTest();
 #endif

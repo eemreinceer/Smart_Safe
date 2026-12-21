@@ -15,7 +15,7 @@ SemaphoreHandle_t cameraMutex;
 static bool       cameraReady  = false;
 static int        camFailCount = 0;
 static int64_t    qualityChangedAtUs = 0;
-constexpr size_t kMaxEncodedPhotoBytes = 30 * 1024;
+constexpr size_t kMaxEncodedPhotoBytes = 80 * 1024;
 constexpr char kPhotoPrefix[] = "data:image/jpeg;base64,";
 constexpr size_t kPhotoPrefixLen = sizeof(kPhotoPrefix) - 1;
 constexpr size_t kMaxJpegBytes = ((kMaxEncodedPhotoBytes - kPhotoPrefixLen) / 4) * 3;
@@ -52,19 +52,19 @@ static bool cameraInit()
 
     if (psramFound())
     {
-#if defined(CAMERA_XGA) && CAMERA_XGA
-        config.frame_size   = FRAMESIZE_XGA;
-        config.jpeg_quality = 20;
-#elif defined(CAMERA_TEST_SVGA) && CAMERA_TEST_SVGA
+#if defined(CAMERA_TEST_SVGA) && CAMERA_TEST_SVGA
         config.frame_size   = FRAMESIZE_SVGA;
-        config.jpeg_quality = 16;
+        config.jpeg_quality = 10;
 #elif defined(CAMERA_TEST_VGA) && CAMERA_TEST_VGA
-        // Start with stronger JPEG compression to fit more pixels into the same upload budget.
         config.frame_size   = FRAMESIZE_VGA;
-        config.jpeg_quality = 16;
-#else
+        config.jpeg_quality = 10;
+#elif defined(CAMERA_TEST_QVGA) && CAMERA_TEST_QVGA
         config.frame_size   = FRAMESIZE_QVGA;
-        config.jpeg_quality = 12;
+        config.jpeg_quality = 10;
+#else
+        // Default to XGA (1024x768) with balanced JPEG quality to keep TLS uploads fast and reliable.
+        config.frame_size   = FRAMESIZE_XGA;
+        config.jpeg_quality = 16;
 #endif
         config.fb_count     = 2;
         config.fb_location  = CAMERA_FB_IN_PSRAM;
@@ -82,6 +82,22 @@ static bool cameraInit()
     {
         Serial.printf("[CAM] ❌ Kamera başlatılamadı (0x%x)\n", err);
         return false;
+    }
+
+    // OV2640 görüntü kalitesi ve iç mekân pozlama ayarları
+    if (sensor_t* s = esp_camera_sensor_get())
+    {
+        if (s->set_whitebal)    s->set_whitebal(s, 1);
+        if (s->set_awb_gain)    s->set_awb_gain(s, 1);
+        if (s->set_wb_mode)     s->set_wb_mode(s, 0);
+        if (s->set_exposure_ctrl) s->set_exposure_ctrl(s, 1);
+        if (s->set_aec2)        s->set_aec2(s, 1);
+        if (s->set_gain_ctrl)   s->set_gain_ctrl(s, 1);
+        if (s->set_gainceiling) s->set_gainceiling(s, GAINCEILING_8X);
+        if (s->set_bpc)         s->set_bpc(s, 1);
+        if (s->set_wpc)         s->set_wpc(s, 1);
+        if (s->set_raw_gma)     s->set_raw_gma(s, 1);
+        if (s->set_lenc)        s->set_lenc(s, 1);
     }
 
     qualityChangedAtUs = 0;
@@ -142,7 +158,7 @@ static camera_fb_t* retryOversizedPhoto(camera_fb_t* fb, const char*& photoError
     }
 
     const int originalQuality = sensor->status.quality;
-    constexpr int kRetryQualities[] = {28, 38, 50};
+    constexpr int kRetryQualities[] = {22, 30, 40};
     constexpr int64_t kRetryBudgetUs = 2000000;
     const int64_t deadlineUs = esp_timer_get_time() + kRetryBudgetUs;
     bool qualityChanged = false;

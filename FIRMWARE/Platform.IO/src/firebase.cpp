@@ -21,6 +21,27 @@ static bool              firebaseReady = false;
 static const char*       DB_HOST       = DATABASE_URL;
 static SemaphoreHandle_t restMutex     = NULL;
 
+// Kalıcı RTDB bağlantısı — yalnızca restMutex altında erişilir.
+static WiFiClientSecure  dbClient;
+static HTTPClient        dbHttp;
+static bool              dbClientConfigured = false;
+
+static void resetDbConnection()
+{
+    dbHttp.end();
+    dbClient.stop();
+    dbClientConfigured = false;
+}
+
+static void configureDbClient()
+{
+    if (dbClientConfigured) return;
+    dbClient.setCACert(FIREBASE_ROOT_CA_PEM);
+    dbClient.setHandshakeTimeout(10);
+    dbClient.setTimeout(15); // 15 sn TCP timeout — SSL donma önlemi
+    dbClientConfigured = true;
+}
+
 static bool hasFirebaseConfig()
 {
     return strlen(API_KEY) > 0 && strlen(DATABASE_URL) > 0 &&
@@ -82,8 +103,8 @@ static bool loginFirebase()
 
     WiFiClientSecure client;
     client.setCACert(FIREBASE_ROOT_CA_PEM);
-    client.setTimeout(10);
-    client.setHandshakeTimeout(5);
+    client.setTimeout(15);
+    client.setHandshakeTimeout(10);
 
     HTTPClient http;
     String url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + String(API_KEY);
@@ -95,8 +116,8 @@ static bool loginFirebase()
     }
 
     http.addHeader("Content-Type", "application/json");
-    http.setTimeout(8000);
-    http.setConnectTimeout(3000);
+    http.setTimeout(10000);
+    http.setConnectTimeout(8000);
 
     String body = "{\"email\":\"" + jsonEscape(FIREBASE_AUTH_EMAIL) + "\",\"password\":\"" + jsonEscape(FIREBASE_AUTH_PASSWORD) + "\",\"returnSecureToken\":true}";
     
@@ -151,22 +172,16 @@ static bool loginFirebase()
 // ══════════════════════════════════════════════
 //  REST: PATCH / PUT / POST / GET
 // ══════════════════════════════════════════════
-static bool restRequest(const String& method,
-                        const String& path,
-                        const String& body,
-                        String&       response,
-                        String*      responseEtag = nullptr,
-                        const char*  ifMatch = nullptr,
-                        const char*  heapLabel = "firebase_rest")
+static bool restRequestRaw(const String& method,
+                           const String& path,
+                           const uint8_t* bodyData,
+                           size_t        bodyLen,
+                           String&       response,
+                           String*       responseEtag = nullptr,
+                           const char*   ifMatch = nullptr,
+                           const char*   heapLabel = "firebase_rest")
 {
     if (!wifiIsConnected()) return false;
-
-    // Kritik heap kontrolü — SSL ~40 KB ister
-    if (ESP.getFreeHeap() < 60000)
-    {
-        Serial.printf("[FB] Heap kritik (%u), istek iptal\n", ESP.getFreeHeap());
-        return false;
-    }
 
     if (!restMutex)
     {
@@ -181,17 +196,10 @@ static bool restRequest(const String& method,
     }
     esp_task_wdt_reset();
 
-    // Mutex sonrası tekrar kontrol
-    if (ESP.getFreeHeap() < 60000)
-    {
-        Serial.printf("[FB] Post-mutex heap kritik (%u)\n", ESP.getFreeHeap());
-        xSemaphoreGive(restMutex);
-        return false;
-    }
-
-    // Oturum kontrolü ve token yenileme
+    // Oturum kontrolü ve token yenileme — çift TLS buffer çakışmasını önlemek için önce RTDB soketini kapat.
     if (idToken == "" || static_cast<long>(millis() - tokenExpirationMillis) >= 0)
     {
+        resetDbConnection();
         Serial.println("[FB-AUTH] Token yok/suresi dolmus, giris yapiliyor...");
         if (!loginFirebase())
         {
@@ -201,13 +209,18 @@ static bool restRequest(const String& method,
         }
     }
 
-    WiFiClientSecure client;
-    esp_task_wdt_reset();
-    client.setCACert(FIREBASE_ROOT_CA_PEM);
-    client.setHandshakeTimeout(5);
-    client.setTimeout(10); // 10 sn TCP timeout — SSL donma önlemi
+    // Bağlantı durumuna göre mutex sonrası heap kontrolü (yeniden kullanılan TLS yeni 40 KB istemez).
+    {
+        const bool reused = dbClient.connected();
+        const uint32_t minHeap = reused ? 20000U : 55000U;
+        if (ESP.getFreeHeap() < minHeap)
+        {
+            Serial.printf("[FB] Post-mutex heap kritik (%u, reused=%d)\n", ESP.getFreeHeap(), reused ? 1 : 0);
+            xSemaphoreGive(restMutex);
+            return false;
+        }
+    }
 
-    HTTPClient http;
     String root(DB_HOST);
     while (root.endsWith("/")) root.remove(root.length() - 1);
     String url = root + path + ".json";
@@ -216,43 +229,94 @@ static bool restRequest(const String& method,
         url += "?auth=" + idToken;
     }
 
-    if (!http.begin(client, url))
+    int code = -1;
+    for (int attempt = 0; attempt < 2; ++attempt)
     {
-        Serial.println("[FB] http.begin() basarisiz");
-        xSemaphoreGive(restMutex);
-        return false;
+        esp_task_wdt_reset();
+        const bool wasConnected = dbClient.connected();
+        if (!wasConnected && ESP.getFreeHeap() < 55000U)
+        {
+            Serial.printf("[FB] Yeni TLS icin heap yetersiz (%u)\n", ESP.getFreeHeap());
+            xSemaphoreGive(restMutex);
+            return false;
+        }
+
+        configureDbClient();
+        dbHttp.setReuse(true);
+        if (!dbHttp.begin(dbClient, url))
+        {
+            Serial.println("[FB] http.begin() basarisiz");
+            resetDbConnection();
+            if (wasConnected && attempt == 0) continue;
+            xSemaphoreGive(restMutex);
+            return false;
+        }
+
+        dbHttp.addHeader("Content-Type", "application/json");
+        if (responseEtag)
+        {
+            const char* headers[] = {"ETag"};
+            dbHttp.collectHeaders(headers, 1);
+            dbHttp.addHeader("X-Firebase-ETag", "true");
+        }
+        if (ifMatch) dbHttp.addHeader("If-Match", ifMatch);
+        // WiFiClientSecure::connect() stores connectTimeout as ssl_client->socket_timeout
+        // and setTimeout() does not refresh it; match connectTimeout so TLS writes don't fail at 3s.
+        const uint16_t ioTimeoutMs = bodyLen > 32768 ? 15000 : 10000;
+        dbHttp.setTimeout(ioTimeoutMs);
+        dbHttp.setConnectTimeout(ioTimeoutMs);
+
+        auto* mutableBody = const_cast<uint8_t*>(bodyData);
+        {
+            PhotoHeapWindow heapWindow(PhotoHeapPhase::FirebaseRest, heapLabel, bodyLen);
+            if      (method == "PATCH") code = dbHttp.PATCH(mutableBody, bodyLen);
+            else if (method == "PUT")   code = dbHttp.PUT(mutableBody, bodyLen);
+            else if (method == "POST")  code = dbHttp.POST(mutableBody, bodyLen);
+            else                        code = dbHttp.GET();
+
+            response = (code > 0) ? dbHttp.getString() : String();
+            if (responseEtag) *responseEtag = (code > 0) ? dbHttp.header("ETag") : String();
+            dbHttp.end();
+            heapWindow.setHttpStatus(code);
+        }
+
+        if (code >= 200 && code < 300)
+        {
+            xSemaphoreGive(restMutex);
+            return true;
+        }
+        if (code == 401)
+        {
+            idToken = "";
+            resetDbConnection();
+            break;
+        }
+        if (code <= 0)
+        {
+            resetDbConnection();
+            if (wasConnected && attempt == 0) continue;
+            break;
+        }
+        // Geçerli HTTP hata kodu (ör. 412 ETag uyuşmazlığı): keep-alive soketi koru.
+        break;
     }
 
-    http.addHeader("Content-Type", "application/json");
-    if (responseEtag)
-    {
-        const char* headers[] = {"ETag"};
-        http.collectHeaders(headers, 1);
-        http.addHeader("X-Firebase-ETag", "true");
-    }
-    if (ifMatch) http.addHeader("If-Match", ifMatch);
-    http.setTimeout(8000);
-    http.setConnectTimeout(3000);
-
-    int code;
-    {
-        PhotoHeapWindow heapWindow(PhotoHeapPhase::FirebaseRest, heapLabel, body.length());
-        if      (method == "PATCH") code = http.PATCH(body);
-        else if (method == "PUT")   code = http.PUT(body);
-        else if (method == "POST")  code = http.POST(reinterpret_cast<uint8_t*>(const_cast<char*>(body.c_str())), body.length());
-        else                        code = http.GET();
-
-        response = http.getString();
-        if (responseEtag) *responseEtag = http.header("ETag");
-        http.end();
-        heapWindow.setHttpStatus(code);
-    }
     xSemaphoreGive(restMutex);
-
-    if (code >= 200 && code < 300) return true;
-
     Serial.printf("[FB] HTTP %d: %s\n", code, response.c_str());
     return false;
+}
+
+static bool restRequest(const String& method,
+                        const String& path,
+                        const String& body,
+                        String&       response,
+                        String*       responseEtag = nullptr,
+                        const char*   ifMatch = nullptr,
+                        const char*   heapLabel = "firebase_rest")
+{
+    return restRequestRaw(method, path,
+                          reinterpret_cast<const uint8_t*>(body.c_str()),
+                          body.length(), response, responseEtag, ifMatch, heapLabel);
 }
 
 // ══════════════════════════════════════════════
@@ -358,7 +422,7 @@ bool sendLog(const String& status, const String& id,
 {
     if (!firebaseReady) return false;
 
-    String body =
+    String prefix =
         "{\"event\":\""  + jsonEscape(status) + "\","
         "\"method\":\"" + jsonEscape(id)     + "\","
         "\"timestamp\":" + String(eventTimestamp) + ","
@@ -366,28 +430,47 @@ bool sendLog(const String& status, const String& id,
         "\"received_at\":{\".sv\":\"timestamp\"}";
 
     const bool hasPhoto = (photoData != nullptr && photoLen > 0);
+    String resp;
+    bool ok = false;
+
     if (hasPhoto)
     {
+        // Büyük yüksek kaliteli fotoğraf JSON gövdesini internal DRAM yerine PSRAM'de kur.
         constexpr char kPhotoField[] = ",\"photo_base64\":\"";
-        if (!body.reserve(body.length() + sizeof(kPhotoField) + photoLen + 2))
+        constexpr size_t kPhotoFieldLen = sizeof(kPhotoField) - 1;
+        constexpr char kSuffix[] = "\"}";
+        constexpr size_t kSuffixLen = sizeof(kSuffix) - 1;
+
+        const size_t totalLen = prefix.length() + kPhotoFieldLen + photoLen + kSuffixLen;
+        auto* buf = static_cast<uint8_t*>(psramFound() ? ps_malloc(totalLen) : malloc(totalLen));
+        if (!buf)
         {
             Serial.println("[FB] Fotograf govdesi icin bellek ayrilamadi");
             return false;
         }
-        body += kPhotoField;
-        body += photoData;
-        body += '"';
+
+        size_t offset = 0;
+        memcpy(buf + offset, prefix.c_str(), prefix.length());
+        offset += prefix.length();
+        memcpy(buf + offset, kPhotoField, kPhotoFieldLen);
+        offset += kPhotoFieldLen;
+        memcpy(buf + offset, photoData, photoLen);
+        offset += photoLen;
+        memcpy(buf + offset, kSuffix, kSuffixLen);
+        offset += kSuffixLen;
+
+        ok = restRequestRaw("POST", "/safe_001/logs", buf, offset, resp, nullptr, nullptr, "firebase_photo");
+        free(buf);
     }
-    else if (photoError)
+    else
     {
-        body += ",\"photo_error\":\"" + jsonEscape(photoError) + "\"";
+        if (photoError)
+            prefix += ",\"photo_error\":\"" + jsonEscape(photoError) + "\"";
+        prefix += "}";
+        ok = restRequest("POST", "/safe_001/logs", prefix, resp, nullptr, nullptr, "firebase_audit");
     }
 
-    body += "}";
-
-    String resp;
-    const char* heapLabel = hasPhoto ? "firebase_photo" : "firebase_audit";
-    if (restRequest("POST", "/safe_001/logs", body, resp, nullptr, nullptr, heapLabel))
+    if (ok)
     {
         Serial.println("[FB] Log gonderildi");
         return true;

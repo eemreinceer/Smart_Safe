@@ -11,8 +11,8 @@ static int readIndex  = 0;
 static int writeIndex = 0;
 static SemaphoreHandle_t queueMutex = NULL;
 static bool photoStorageReady = false;
-constexpr int kPhotoSlots = 3;
-constexpr size_t kMaxOfflinePhotoBytes = 30 * 1024;
+constexpr int kPhotoSlots = 2;
+constexpr size_t kMaxOfflinePhotoBytes = 80 * 1024;
 
 #define MAX_OFFLINE_LOGS 50  // NVS namespace sınırı ~128 entry; 50 güvenli üst sınır
 
@@ -37,18 +37,46 @@ static String slotPath(int slot)
     return "/incident-" + String(slot);
 }
 
-static String readPhoto(int index)
+static char* readPhotoBuffer(int index, size_t& outLen)
 {
-    if (!photoStorageReady) return "";
+    outLen = 0;
+    if (!photoStorageReady) return nullptr;
     const String expected = String(index);
     for (int slot = 0; slot < kPhotoSlots; ++slot)
     {
         File photo = LittleFS.open(slotPath(slot), "r");
         if (!photo) continue;
-        if (photo.readStringUntil('\n') == expected)
-            return photo.readString();
+        if (photo.readStringUntil('\n') != expected)
+        {
+            photo.close();
+            continue;
+        }
+        const size_t totalSize = photo.size();
+        const size_t pos = photo.position();
+        if (totalSize <= pos)
+        {
+            photo.close();
+            return nullptr;
+        }
+        const size_t remaining = totalSize - pos;
+        if (remaining > kMaxOfflinePhotoBytes)
+        {
+            photo.close();
+            return nullptr;
+        }
+        auto* buf = static_cast<char*>(psramFound() ? ps_malloc(remaining + 1) : malloc(remaining + 1));
+        if (!buf)
+        {
+            photo.close();
+            return nullptr;
+        }
+        const size_t readBytes = photo.readBytes(buf, remaining);
+        photo.close();
+        buf[readBytes] = '\0';
+        outLen = readBytes;
+        return buf;
     }
-    return "";
+    return nullptr;
 }
 
 static void removePhoto(int index)
@@ -99,13 +127,15 @@ static void storePhoto(int index, const char* photoData, size_t photoLen)
 {
     if (!photoStorageReady || !photoData || photoLen == 0 || photoLen > kMaxOfflinePhotoBytes) return;
     constexpr char kTempPath[] = "/incident.tmp";
+    // Tepe LittleFS kullanımını 2 slot (~160 KB) içinde tutmak için hedef slotu önce sil.
+    const String path = slotPath(selectPhotoSlot());
+    LittleFS.remove(path);
     File file = LittleFS.open(kTempPath, "w");
     if (!file) return;
     const String header = String(index) + "\n";
     const bool complete = file.print(header) == header.length() &&
                           file.write(reinterpret_cast<const uint8_t*>(photoData), photoLen) == photoLen;
     file.close();
-    const String path = slotPath(selectPhotoSlot());
     if (!complete || !LittleFS.rename(kTempPath, path))
         LittleFS.remove(kTempPath);
 }
@@ -178,26 +208,28 @@ void storeOfflineLog(const String& status, const String& id, uint32_t eventTimes
                     photo.length(), photoError);
 }
 
-void trySyncOfflineLogs()
+OfflineSyncResult trySyncOfflineLogs()
 {
     if (!queueMutex || xSemaphoreTake(queueMutex, pdMS_TO_TICKS(100)) != pdTRUE)
-        return;
+        return OfflineSyncResult::Idle;
     if (readIndex >= writeIndex)
     {
         xSemaphoreGive(queueMutex);
-        return;
+        return OfflineSyncResult::Idle;
     }
 
     Serial.printf("[OFFLINE] Sync basliyor (%d log bekliyor)\n", writeIndex - readIndex);
 
     int synced = 0;
+    bool failed = false;
 
     while (readIndex < writeIndex && synced < 1)  // WDT bütçesi: çağrı başına tek istek
     {
-        // Her iterasyonda heap kontrolü
-        if (ESP.getFreeHeap() < 80000)
+        // Kalıcı TLS açıkken ekstra 40 KB gerekmez; kesin heap kontrolü restRequest'te mutex sonrası yapılır.
+        if (ESP.getFreeHeap() < 20000)
         {
-            Serial.printf("[OFFLINE] Heap yetersiz (%u), sync ertelendi\n", ESP.getFreeHeap());
+            Serial.printf("[OFFLINE] Heap kritik (%u), sync ertelendi\n", ESP.getFreeHeap());
+            failed = true;
             break;
         }
 
@@ -239,14 +271,16 @@ void trySyncOfflineLogs()
 
         // NVS kilidi ağ isteği boyunca tutulmaz; security task log ekleyebilir.
         const int pendingIndex = readIndex;
-        const String photo = readPhoto(pendingIndex);
+        size_t photoLen = 0;
+        char* photoBuf = readPhotoBuffer(pendingIndex, photoLen);
         const char* error = nullptr;
-        if (status == "UNAUTHORIZED" && photo.isEmpty())
+        if (status == "UNAUTHORIZED" && (!photoBuf || photoLen == 0))
             error = photoError.isEmpty() ? "offline_photo_unavailable" : photoError.c_str();
         xSemaphoreGive(queueMutex);
-        const bool sent = sendLog(status, id, photo, eventTimestamp, error);
+        const bool sent = sendLog(status, id, photoBuf, photoLen, eventTimestamp, error);
+        if (photoBuf) free(photoBuf);
         if (xSemaphoreTake(queueMutex, pdMS_TO_TICKS(100)) != pdTRUE)
-            return;
+            return sent ? OfflineSyncResult::Synced : OfflineSyncResult::Failed;
         if (sent)
         {
             // Bu sırada dolu kuyruktan düşürülen kaydı ikinci kez ilerletme.
@@ -263,9 +297,11 @@ void trySyncOfflineLogs()
         }
         else
         {
-            // Sunucuya ulaşılamadı — bu sefer bırak, sonraki çağrıda tekrar dene
+            // Sunucuya ulaşılamadı — bu sefer bırak, sonraki çağrıda backoff ile tekrar dene
+            failed = true;
             break;
         }
     }
     xSemaphoreGive(queueMutex);
+    return synced > 0 ? OfflineSyncResult::Synced : (failed ? OfflineSyncResult::Failed : OfflineSyncResult::Idle);
 }

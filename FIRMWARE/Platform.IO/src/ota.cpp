@@ -1,13 +1,19 @@
 #include <ArduinoOTA.h>
 #include "config.h"
 #include "lock.h"
+#include "net_log.h"
 #include "wifi_manager.h"
 #include "esp_task_wdt.h"
 #include <ctype.h>
 
 static bool otaConfigured = false;
 static bool otaReady = false;
-static bool otaUpdating = false;
+static volatile bool otaUpdating = false;
+
+bool otaIsUpdating()
+{
+    return otaUpdating;
+}
 
 void initOTA()
 {
@@ -27,20 +33,23 @@ void initOTA()
 
     ArduinoOTA.setHostname("smart-safe");
     ArduinoOTA.setPasswordHash(OTA_PASSWORD_HASH);
-    ArduinoOTA.setTimeout(2500);
+    ArduinoOTA.setTimeout(10000);
 
     ArduinoOTA.onStart([]() {
         otaUpdating = true;
         inhibitUnlocks();
+        pauseNetLog(true);
         Serial.println("OTA Start");
     });
 
     ArduinoOTA.onEnd([]() {
         otaUpdating = false;
+        pauseNetLog(false);
         Serial.println("OTA End");
     });
     ArduinoOTA.onError([](ota_error_t error) {
         Serial.printf("[OTA] Hata: %u\n", static_cast<unsigned>(error));
+        pauseNetLog(false);
         if (!otaUpdating) return;
         otaUpdating = false;
         lockSafe();

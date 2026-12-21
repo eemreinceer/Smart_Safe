@@ -6,6 +6,7 @@
 #include "alarm.h"
 #include "firebase.h"
 #include "ota.h"
+#include "net_log.h"
 #include "offlinequeue.h"
 #include "systemstate.h"
 #include "wifi_manager.h"
@@ -18,6 +19,8 @@
 
 namespace
 {
+static TaskHandle_t s_cloudTaskHandle = NULL;
+
 void taskRFID(void*)
 {
     esp_task_wdt_add(NULL);
@@ -67,9 +70,11 @@ void taskCloud(void*)
 {
     esp_task_wdt_add(NULL);
     constexpr uint32_t kHeartbeatMs = 30000;
-    constexpr uint32_t kCommandPollMs = 5000;
-    constexpr uint32_t kLearnPollMs = 1000;
+    constexpr uint32_t kCommandPollMs = 2000;
+    constexpr uint32_t kLearnPollMs = 2500;
     constexpr uint32_t kLearnRetryMs = 5000;
+    constexpr uint32_t kCardSyncMs = 20000;
+    constexpr uint32_t kLearnPublishRetryMs = 2000;
     uint32_t learnPollDelay = kLearnPollMs;
     uint32_t lastLearnPollAt = millis() - kLearnPollMs;
     uint64_t lastPublishedLearnId = 0;
@@ -78,13 +83,18 @@ void taskCloud(void*)
     bool lastPublishedLockState = true;
     SystemState lastPublishedSecurityState = STATE_IDLE;
     bool wasConnected = false;
-    constexpr uint32_t kCardSyncMs = 20000;
-    constexpr uint32_t kLearnPublishRetryMs = 2000;
     uint32_t lastCardSyncAt = millis() - kCardSyncMs;
     uint32_t lastLearnPublishAt = millis() - kLearnPublishRetryMs;
 
     while (true)
     {
+        if (otaIsUpdating())
+        {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_task_wdt_reset();
+            continue;
+        }
+
         const bool connected = wifiIsConnected();
         if (connected && !wasConnected)
         {
@@ -94,11 +104,56 @@ void taskCloud(void*)
         }
         wasConnected = connected;
 
+        if (connected && !firebaseIsReady() && firebaseIsConfigured())
+        {
+            initFirebase();
+            esp_task_wdt_reset();
+        }
+
+        // Öncelik 1: Kilit, güvenlik veya öğrenme durumu değişimlerini beklemeden gönder.
+        const bool lockState = isSafeLocked();
+        const auto state = getState();
+        const auto securityState = state == STATE_ALARM || state == STATE_LOCKDOWN ? state : STATE_IDLE;
+        const uint64_t activeLearnId = cardsActiveLearnRequest();
+        const bool changed = lockState != lastPublishedLockState ||
+            securityState != lastPublishedSecurityState || activeLearnId != lastPublishedLearnId;
+        const uint32_t sincePublish = millis() - lastPublishedAt;
+        if (connected && firebaseIsReady() && (changed || sincePublish >= kHeartbeatMs))
+        {
+            if (updateDeviceStatus(activeLearnId))
+            {
+                lastPublishedLearnId = activeLearnId;
+                lastPublishedLockState = lockState;
+                lastPublishedSecurityState = securityState;
+            }
+            lastPublishedAt = millis();
+            esp_task_wdt_reset();
+        }
+
+        // Öncelik 2: Yakalanan kartı panele hemen ilet.
+        char learnedUid[kCardUidMax];
+        uint64_t learnedRequestId = 0;
+        if (connected && firebaseIsReady() && cardsPeekLearned(learnedUid, sizeof(learnedUid), learnedRequestId) &&
+            millis() - lastLearnPublishAt >= kLearnPublishRetryMs)
+        {
+            if (publishLearnedCard(learnedUid, learnedRequestId)) cardsClearLearned(learnedRequestId);
+            lastLearnPublishAt = millis();
+            esp_task_wdt_reset();
+        }
+
+        // Öncelik 3: Canlı erişim logu bekliyorsa arka plan poll'larından önce taskAudit'e yol ver.
+        if (securityHasPendingAudit())
+        {
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(25));
+            esp_task_wdt_reset();
+            continue;
+        }
+
         if (connected && firebaseIsReady() && millis() - lastLearnPollAt >= learnPollDelay)
         {
-            lastLearnPollAt = millis();
             uint64_t learnId = 0;
             const bool checked = checkLearnRequest(learnId);
+            lastLearnPollAt = millis();
             learnPollDelay = checked ? kLearnPollMs : kLearnRetryMs;
             if (checked && learnId)
             {
@@ -108,39 +163,22 @@ void taskCloud(void*)
                 if (xQueueSend(eventQueue, &learn, 0) != pdTRUE)
                     Serial.println("[CLOUD] Security queue dolu; kart ogrenme reddedildi");
                 // Give the security task a chance to enter learn mode before the next REST call.
-                vTaskDelay(pdMS_TO_TICKS(100));
+                ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
+                esp_task_wdt_reset();
                 continue;
             }
             esp_task_wdt_reset();
         }
 
-        const bool lockState = isSafeLocked();
-        const auto state = getState();
-        const auto securityState = state == STATE_ALARM || state == STATE_LOCKDOWN ? state : STATE_IDLE;
-        const uint64_t activeLearnId = cardsActiveLearnRequest();
-        const bool changed = lockState != lastPublishedLockState ||
-            securityState != lastPublishedSecurityState || activeLearnId != lastPublishedLearnId;
-        const uint32_t sincePublish = millis() - lastPublishedAt;
-        if (connected && firebaseIsReady() &&
-            (sincePublish >= kHeartbeatMs || (changed && sincePublish >= 1000)))
+        if (securityHasPendingAudit())
         {
-            lastPublishedAt = millis();
-            if (updateDeviceStatus(activeLearnId))
-            {
-                lastPublishedLearnId = activeLearnId;
-                lastPublishedLockState = lockState;
-                lastPublishedSecurityState = securityState;
-            }
-        }
-        esp_task_wdt_reset();
-
-        if (connected && millis() - lastPollAt >= kCommandPollMs)
-        {
-            lastPollAt = millis();
-            if (!firebaseIsReady() && firebaseIsConfigured())
-                initFirebase();
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(25));
             esp_task_wdt_reset();
+            continue;
+        }
 
+        if (connected && firebaseIsReady() && millis() - lastPollAt >= kCommandPollMs)
+        {
             bool alarmTrigger = false;
             const bool alarmChecked = checkRemoteCommands(alarmTrigger);
             if (alarmChecked && alarmTrigger)
@@ -151,7 +189,7 @@ void taskCloud(void*)
                 if (xQueueSend(eventQueue, &event, 0) != pdTRUE)
                     Serial.println("[CLOUD] Security queue dolu; alarm reddedildi");
             }
-            else if (alarmChecked)
+            else if (alarmChecked && !securityHasPendingAudit())
             {
                 esp_task_wdt_reset();
                 SafeEvent event{};
@@ -163,28 +201,26 @@ void taskCloud(void*)
                         Serial.println("[CLOUD] Security queue dolu; uzaktan acma reddedildi");
                 }
             }
+            lastPollAt = millis();
+            esp_task_wdt_reset();
+        }
+
+        if (securityHasPendingAudit())
+        {
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(25));
+            esp_task_wdt_reset();
+            continue;
         }
 
         // Admin panelindeki kart listesini periyodik senkronize et.
         if (connected && firebaseIsReady() && millis() - lastCardSyncAt >= kCardSyncMs)
         {
-            lastCardSyncAt = millis();
             if (!syncManagedCards()) Serial.println("[CLOUD] Kart listesi senkronize edilemedi");
+            lastCardSyncAt = millis();
             esp_task_wdt_reset();
         }
 
-        // Yakalanan kartı panele ilet (başarısızsa tekrar dene).
-        char learnedUid[kCardUidMax];
-        uint64_t learnedRequestId = 0;
-        if (connected && firebaseIsReady() && cardsPeekLearned(learnedUid, sizeof(learnedUid), learnedRequestId) &&
-            millis() - lastLearnPublishAt >= kLearnPublishRetryMs)
-        {
-            lastLearnPublishAt = millis();
-            if (publishLearnedCard(learnedUid, learnedRequestId)) cardsClearLearned(learnedRequestId);
-            esp_task_wdt_reset();
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(100));
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
         esp_task_wdt_reset();
     }
 }
@@ -192,16 +228,40 @@ void taskCloud(void*)
 void taskAudit(void*)
 {
     esp_task_wdt_add(NULL);
-    constexpr uint32_t kSyncIntervalMs = 5000;
-    uint32_t lastSyncAt = millis() - kSyncIntervalMs;
+    constexpr uint32_t kSyncBaseIntervalMs = 2000;
+    constexpr uint32_t kSyncMinBackoffMs   = 5000;
+    constexpr uint32_t kSyncMaxBackoffMs   = 30000;
+    uint32_t syncIntervalMs = kSyncBaseIntervalMs;
+    uint32_t lastSyncAt = millis() - kSyncBaseIntervalMs;
     while (true)
     {
+        if (otaIsUpdating())
+        {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            esp_task_wdt_reset();
+            continue;
+        }
+
         securityProcessAudit();
         esp_task_wdt_reset();
-        if (wifiIsConnected() && firebaseIsReady() && millis() - lastSyncAt >= kSyncIntervalMs)
+        if (!wifiIsConnected())
         {
+            syncIntervalMs = kSyncBaseIntervalMs;
+        }
+        else if (firebaseIsReady() && millis() - lastSyncAt >= syncIntervalMs)
+        {
+            const OfflineSyncResult syncResult = trySyncOfflineLogs();
+            if (syncResult == OfflineSyncResult::Failed)
+            {
+                syncIntervalMs = (syncIntervalMs < kSyncMinBackoffMs)
+                    ? kSyncMinBackoffMs
+                    : min<uint32_t>(syncIntervalMs * 2, kSyncMaxBackoffMs);
+            }
+            else
+            {
+                syncIntervalMs = kSyncBaseIntervalMs;
+            }
             lastSyncAt = millis();
-            trySyncOfflineLogs();
             esp_task_wdt_reset();
         }
     }
@@ -213,6 +273,7 @@ void taskOTA(void*)
     while (true)
     {
         handleOTA();
+        handleNetLog();
         esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(50));
     }
@@ -236,7 +297,10 @@ void taskSystem(void*)
     while (true)
     {
         securityCheckExpiry();
+        const bool wasLocked = isSafeLocked();
         serviceLock();
+        if (isSafeLocked() != wasLocked)
+            notifyCloudUrgent();
 
         if (millis() - lastReportAt >= 5000)
         {
@@ -256,13 +320,19 @@ void taskSystem(void*)
 }
 } // namespace
 
+void notifyCloudUrgent()
+{
+    if (s_cloudTaskHandle != NULL)
+        xTaskNotifyGive(s_cloudTaskHandle);
+}
+
 void startRuntimeTasks()
 {
     bool tasksOk = true;
     tasksOk = xTaskCreatePinnedToCore(taskRFID, "rfid", 4096, NULL, 2, NULL, 1) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskSecurity, "security", 8192, NULL, 2, NULL, 1) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskAudit, "audit", 12288, NULL, 1, NULL, 1) == pdPASS && tasksOk;
-    tasksOk = xTaskCreatePinnedToCore(taskCloud, "cloud", 12288, NULL, 1, NULL, 0) == pdPASS && tasksOk;
+    tasksOk = xTaskCreatePinnedToCore(taskCloud, "cloud", 12288, NULL, 1, &s_cloudTaskHandle, 0) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskOTA, "ota", 8192, NULL, 1, NULL, 0) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskWifi, "wifi", 4096, NULL, 1, NULL, 0) == pdPASS && tasksOk;
     tasksOk = xTaskCreatePinnedToCore(taskSystem, "system", 4096, NULL, 1, NULL, 0) == pdPASS && tasksOk;

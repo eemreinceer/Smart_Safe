@@ -1,259 +1,338 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SmartSafe — Güvenlik Kontrol Paneli</title>
     <meta name="description" content="RFID tabanlı akıllı güvenlik kasası kontrol paneli, olay kaydı ve yetkili uzaktan erişim.">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('smartsafe-theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <style>
-        /* Kritik Giriş Ekranı Stilleri (Cache sorunlarını önlemek için) */
-        .login-screen {
-            position: fixed; inset: 0; background: #06080f; z-index: 2000;
-            display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif;
-        }
-        .login-card {
-            background: rgba(14, 19, 39, 0.8); border: 1px solid rgba(99, 102, 241, 0.2);
-            padding: 40px; border-radius: 16px; width: 100%; max-width: 400px;
-            text-align: center; backdrop-filter: blur(20px); color: white;
-        }
-        .login-card__logo svg { width: 60px !important; height: 60px !important; margin-bottom: 20px; }
-        .input-group { margin-bottom: 15px; }
-        .input-group input {
-            width: 100%; padding: 12px; background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white;
-        }
-        .login-error { color: #ef4444; font-size: 0.8rem; margin-top: 10px; }
-    </style>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
     <script src="firebase-config.js"></script>
 </head>
 <body>
-    <!-- Login Screen -->
+    <!-- ===== LOGIN SCREEN ===== -->
     <div id="login-screen" class="login-screen">
         <div class="login-card">
-            <div class="login-card__logo">
-                <svg viewBox="0 0 40 40" fill="none" width="60" height="60" style="width: 60px; height: 60px;">
-                    <rect width="40" height="40" rx="10" fill="url(#logo-grad-login)"/>
-                    <path d="M20 10C15.58 10 12 13.58 12 18V20H11C10.45 20 10 20.45 10 21V29C10 29.55 10.45 30 11 30H29C29.55 30 30 29.55 30 29V21C30 20.45 29.55 20 29 20H28V18C28 13.58 24.42 10 20 10ZM20 12C23.31 12 26 14.69 26 18V20H14V18C14 14.69 16.69 12 20 12ZM21 26.72V28H19V26.72C18.4 26.37 18 25.74 18 25C18 23.9 18.9 23 20 23C21.1 23 22 23.9 22 25C22 25.74 21.6 26.37 21 26.72Z" fill="white"/>
-                    <defs>
-                        <linearGradient id="logo-grad-login" x1="0" y1="0" x2="40" y2="40">
-                            <stop stop-color="#6366f1"/>
-                            <stop offset="1" stop-color="#8b5cf6"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
+            <div class="login-card__brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="3"/>
+                        <circle cx="11" cy="12" r="3"/>
+                        <path d="M14 12h3"/>
+                        <path d="M18 9v6"/>
+                    </svg>
+                </div>
+                <span class="login-card__brand-name">SmartSafe</span>
             </div>
-            <h2>SmartSafe Giriş</h2>
-            <p>Lütfen devam etmek için oturum açın.</p>
-            <form id="login-form">
-                <div class="input-group">
-                    <input type="email" id="login-email" placeholder="E-posta" required>
+            <h1 class="login-card__title">Kontrol Paneline Giriş</h1>
+            <p class="login-card__subtitle">SAFE-001 erişim kayıtları ve kilit yönetimi için oturum açın.</p>
+            <form id="login-form" class="login-form" novalidate>
+                <div class="field">
+                    <label for="login-email">E-posta</label>
+                    <input type="email" id="login-email" autocomplete="email" placeholder="ornek@alanadi.com" required>
                 </div>
-                <div class="input-group">
-                    <input type="password" id="login-password" placeholder="Şifre" required>
+                <div class="field">
+                    <label for="login-password">Şifre</label>
+                    <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required>
                 </div>
-                <button type="submit" class="btn btn--unlock" id="login-btn">Giriş Yap</button>
+                <p id="login-error" class="login-error" role="alert"></p>
+                <button type="submit" class="btn btn--primary btn--full" id="login-btn">Giriş Yap</button>
             </form>
-            <p id="login-error" class="login-error"></p>
+            <div class="login-card__footer">
+                <span class="mono">SAFE-001</span>
+                <span>Şifreli Oturum</span>
+            </div>
         </div>
     </div>
 
+    <!-- ===== APP SHELL ===== -->
     <div class="app-wrapper" style="display: none;" id="app-content">
-        <!-- ===== SIDEBAR ===== -->
-        <aside class="sidebar" id="sidebar">
+        <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar" aria-label="Yan menü">
             <div class="sidebar__brand">
-                <div class="sidebar__logo">
-                    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="40" height="40" rx="10" fill="url(#logo-grad)"/>
-                        <path d="M20 10C15.58 10 12 13.58 12 18V20H11C10.45 20 10 20.45 10 21V29C10 29.55 10.45 30 11 30H29C29.55 30 30 29.55 30 29V21C30 20.45 29.55 20 29 20H28V18C28 13.58 24.42 10 20 10ZM20 12C23.31 12 26 14.69 26 18V20H14V18C14 14.69 16.69 12 20 12ZM21 26.72V28H19V26.72C18.4 26.37 18 25.74 18 25C18 23.9 18.9 23 20 23C21.1 23 22 23.9 22 25C22 25.74 21.6 26.37 21 26.72Z" fill="white"/>
-                        <defs>
-                            <linearGradient id="logo-grad" x1="0" y1="0" x2="40" y2="40">
-                                <stop stop-color="#6366f1"/>
-                                <stop offset="1" stop-color="#8b5cf6"/>
-                            </linearGradient>
-                        </defs>
+                <div class="brand-mark brand-mark--sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="3"/>
+                        <circle cx="11" cy="12" r="3"/>
+                        <path d="M14 12h3"/>
+                        <path d="M18 9v6"/>
                     </svg>
                 </div>
                 <div class="sidebar__brand-text">
                     <span class="sidebar__title">SmartSafe</span>
-                    <span class="sidebar__subtitle">RFID Security</span>
+                    <span class="sidebar__subtitle mono">SAFE-001</span>
                 </div>
             </div>
 
             <nav class="sidebar__nav">
-                <a href="#" class="sidebar__link sidebar__link--active" id="nav-dashboard">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                    <span>Kontrol Paneli</span>
+                <span class="sidebar__section-label">Yönetim</span>
+                <a href="#overview-section" class="sidebar__link sidebar__link--active" id="nav-dashboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Genel Bakış</span>
                 </a>
-                <a href="#" class="sidebar__link" id="btn-logout" style="margin-top: auto; color: var(--red);">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    <span>Oturumu Kapat</span>
+                <a href="#logs-section" class="sidebar__link" id="nav-logs">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                    <span>Olay Kayıtları</span>
+                </a>
+                <a href="#cards-section" class="sidebar__link" id="nav-cards">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span>Yetkili Kartlar</span>
                 </a>
             </nav>
 
             <div class="sidebar__footer">
-                <div class="sidebar__device-info">
-                    <div class="sidebar__device-dot" id="sidebar-dot"></div>
-                    <div>
-                        <span class="sidebar__device-name">SAFE-001</span>
+                <div class="sidebar__device">
+                    <span class="sidebar__device-dot" id="sidebar-dot" aria-hidden="true"></span>
+                    <div class="sidebar__device-meta">
+                        <span class="sidebar__device-name mono">SAFE-001</span>
                         <span class="sidebar__device-status" id="sidebar-status-text">Bağlanıyor...</span>
                     </div>
+                </div>
+
+                <div class="sidebar__account" id="sidebar-account">
+                    <span class="sidebar__account-email" id="user-email">—</span>
+                    <span class="role-badge" id="user-role">—</span>
+                </div>
+
+                <div class="sidebar__actions">
+                    <button type="button" class="sidebar__util-btn" id="theme-toggle" aria-label="Temayı değiştir">
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        <span id="theme-toggle-label">Koyu Tema</span>
+                    </button>
+                    <a href="#" class="sidebar__util-btn sidebar__util-btn--logout" id="btn-logout">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Oturumu Kapat</span>
+                    </a>
                 </div>
             </div>
         </aside>
 
-        <!-- ===== MAIN CONTENT ===== -->
+        <!-- Main Content -->
         <main class="main-content">
             <!-- Top Bar -->
             <header class="topbar">
-                <button class="topbar__menu-btn" id="menu-toggle" aria-label="Menüyü aç/kapat">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-                </button>
-                <div class="topbar__left">
-                    <h1 class="topbar__title">Kontrol Paneli</h1>
-                    <p class="topbar__date" id="current-date"></p>
+                <div class="topbar__left-group">
+                    <button type="button" class="topbar__menu-btn" id="menu-toggle" aria-label="Menüyü aç/kapat" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                    </button>
+                    <div class="topbar__left">
+                        <h1 class="topbar__title">Güvenlik Paneli</h1>
+                        <p class="topbar__date" id="current-date"></p>
+                    </div>
                 </div>
                 <div class="topbar__right">
-                    <div class="topbar__clock" id="live-clock"></div>
+                    <div class="topbar__clock mono" id="live-clock"></div>
                     <div class="topbar__status-pill" id="status-badge">
-                        <span class="topbar__status-dot"></span>
+                        <span class="topbar__status-dot" aria-hidden="true"></span>
                         <span class="topbar__status-text">Bağlanıyor...</span>
                     </div>
                 </div>
             </header>
 
+            <!-- Live Device Telemetry Strip -->
+            <section class="telemetry-bar" id="telemetry-bar" aria-label="Cihaz telemetrisi">
+                <div class="telemetry-item">
+                    <span class="telemetry-item__label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="0.8" fill="currentColor"/></svg>
+                        Wi-Fi Sinyali
+                    </span>
+                    <span class="telemetry-item__value mono" id="tel-wifi">—</span>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-item__label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg>
+                        IP Adresi
+                    </span>
+                    <span class="telemetry-item__value mono" id="tel-ip">—</span>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-item__label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                        Çalışma Süresi
+                    </span>
+                    <span class="telemetry-item__value mono" id="tel-uptime">—</span>
+                </div>
+                <div class="telemetry-item">
+                    <span class="telemetry-item__label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                        Firmware / Bellek
+                    </span>
+                    <span class="telemetry-item__value mono" id="tel-firmware">—</span>
+                </div>
+            </section>
+
             <!-- Dashboard Grid -->
-            <div class="dashboard">
-                <!-- Lock Status Card -->
+            <div class="dashboard" id="overview-section">
+                <!-- Lock & Controls Card -->
                 <section class="card card--lock" id="lock-card">
                     <div class="card__header">
                         <h2 class="card__title">Kilit Durumu</h2>
                         <span class="card__badge" id="lock-badge">BİLİNMİYOR</span>
                     </div>
+
                     <div class="lock-display">
-                        <div class="lock-ring" id="lock-ring">
-                            <div class="lock-ring__circle"></div>
+                        <div class="lock-ring unknown" id="lock-ring">
                             <div class="lock-icon-wrap" id="lock-icon">
-                                <!-- Lock SVG -->
-                                <svg class="lock-svg lock-svg--locked" id="svg-locked" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <rect x="12" y="28" width="40" height="28" rx="4" fill="currentColor" opacity="0.15" stroke="currentColor" stroke-width="2.5"/>
-                                    <path d="M20 28V20C20 13.37 25.37 8 32 8C38.63 8 44 13.37 44 20V28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" id="lock-shackle"/>
-                                    <circle cx="32" cy="40" r="4" fill="currentColor"/>
-                                    <line x1="32" y1="44" x2="32" y2="50" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                <svg class="lock-svg" id="svg-locked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                    <rect x="10" y="21" width="28" height="20" rx="4"/>
+                                    <path d="M16 21v-5a8 8 0 0 1 16 0v5"/>
+                                    <circle cx="24" cy="30" r="2.5" fill="currentColor" stroke="none"/>
+                                    <path d="M24 32.5v3"/>
                                 </svg>
-                                <svg class="lock-svg lock-svg--unlocked" id="svg-unlocked" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:none;">
-                                    <rect x="12" y="28" width="40" height="28" rx="4" fill="currentColor" opacity="0.15" stroke="currentColor" stroke-width="2.5"/>
-                                    <path d="M20 28V20C20 13.37 25.37 8 32 8C38.63 8 44 13.37 44 20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-                                    <circle cx="32" cy="40" r="4" fill="currentColor"/>
-                                    <line x1="32" y1="44" x2="32" y2="50" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                <svg class="lock-svg" id="svg-unlocked" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                    <rect x="10" y="21" width="28" height="20" rx="4"/>
+                                    <path d="M16 21v-5a8 8 0 0 1 15.6-2.4"/>
+                                    <circle cx="24" cy="30" r="2.5" fill="currentColor" stroke="none"/>
+                                    <path d="M24 32.5v3"/>
+                                </svg>
+                                <svg class="lock-svg" id="svg-unknown" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M24 7l13 5v10c0 9.2-5.6 15.8-13 19-7.4-3.2-13-9.8-13-19V12l13-5z"/>
+                                    <path d="M20.5 19.5a3.5 3.5 0 1 1 5.6 2.8c-1.3.9-2.1 1.6-2.1 3.2"/>
+                                    <circle cx="24" cy="30.5" r="1.4" fill="currentColor" stroke="none"/>
                                 </svg>
                             </div>
                         </div>
                         <p class="lock-display__text" id="lock-text">BİLİNMİYOR</p>
                         <p class="lock-display__sub" id="lock-sub">Cihaz verisi bekleniyor</p>
                     </div>
-                    <button type="button" class="btn btn--unlock" id="remote-unlock" hidden disabled>Uzaktan Kilidi Aç</button>
-                    <p class="lock-display__sub" id="remote-unlock-status" role="status"></p>
+
+                    <div class="lock-actions">
+                        <button type="button" class="btn btn--primary btn--full" id="remote-unlock" hidden disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                            <span>Uzaktan Kilidi Aç</span>
+                        </button>
+                        <button type="button" class="btn btn--danger-outline btn--full" id="remote-alarm" hidden disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span>Alarmı Tetikle</span>
+                        </button>
+                        <p class="helper-text" id="remote-unlock-status" role="status"></p>
+                    </div>
                 </section>
 
-                <!-- Stats Cards Row -->
-                <div class="stats-row">
-                    <div class="stat-card" id="stat-device">
-                        <div class="stat-card__icon stat-card__icon--blue">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
-                        </div>
-                        <div class="stat-card__info">
+                <!-- Right Column: KPIs + Activity Logs -->
+                <div class="dashboard__main">
+                    <div class="stats-row">
+                        <div class="stat-card" id="stat-device">
                             <span class="stat-card__label">Cihaz Durumu</span>
                             <span class="stat-card__value" id="device-status-text">Bağlanıyor</span>
                         </div>
-                    </div>
-                    <div class="stat-card" id="stat-method">
-                        <div class="stat-card__icon stat-card__icon--purple">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M4 21v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2"/></svg>
-                        </div>
-                        <div class="stat-card__info">
+                        <div class="stat-card" id="stat-method">
                             <span class="stat-card__label">Son Erişim Yöntemi</span>
                             <span class="stat-card__value" id="last-method-text">—</span>
                         </div>
-                    </div>
-                    <div class="stat-card" id="stat-time">
-                        <div class="stat-card__icon stat-card__icon--emerald">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        </div>
-                        <div class="stat-card__info">
+                        <div class="stat-card" id="stat-time">
                             <span class="stat-card__label">Son Erişim Zamanı</span>
-                            <span class="stat-card__value" id="last-time-text">—</span>
+                            <span class="stat-card__value mono" id="last-time-text">—</span>
                         </div>
                     </div>
-                </div>
 
-                <!-- Activity Logs -->
-                <section class="card card--logs">
-                    <div class="card__header">
-                        <h2 class="card__title">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;margin-right:8px;vertical-align:middle;opacity:0.6;"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-                            Son Giriş Kayıtları
-                        </h2>
-                        <span class="card__badge card__badge--ghost" id="log-count">0 kayıt</span>
-                    </div>
-                    <div class="logs-list" id="logs-container">
-                        <div class="logs-empty">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;opacity:0.3;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
-                            <p>Henüz kayıt yok</p>
+                    <section class="card card--logs" id="logs-section">
+                        <div class="card__header card__header--wrap">
+                            <div class="card__title-group">
+                                <h2 class="card__title">Son Giriş Kayıtları</h2>
+                                <span class="card__badge card__badge--ghost" id="log-count">0 kayıt</span>
+                            </div>
+                            <div class="log-filter" id="log-filter" role="tablist" aria-label="Olay filtresi">
+                                <button type="button" class="log-filter__btn log-filter__btn--active" data-filter="all" role="tab" aria-selected="true">Tümü</button>
+                                <button type="button" class="log-filter__btn" data-filter="authorized" role="tab" aria-selected="false">Yetkili</button>
+                                <button type="button" class="log-filter__btn" data-filter="unauthorized" role="tab" aria-selected="false">Yetkisiz</button>
+                            </div>
                         </div>
-                    </div>
-                </section>
+                        <div class="logs-list" id="logs-container">
+                            <div class="logs-empty">
+                                <p>Henüz kayıt yok</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
 
                 <!-- Authorized Cards -->
                 <section class="card card--cards" id="cards-section">
-                    <div class="card__header">
-                        <h2 class="card__title">Yetkili Kartlar</h2>
-                        <span class="card__badge card__badge--ghost" id="cards-count">0 kart</span>
-                    </div>
-                    <ul class="cards-list" id="cards-list"></ul>
-                    <div class="cards-admin" id="cards-admin" hidden>
-                        <div class="cards-admin__row">
-                            <button type="button" class="btn btn--ghost" id="card-learn">Kart Ekle (Okut)</button>
-                            <span class="lock-display__sub" id="card-learn-status" role="status"></span>
+                    <div class="card__header card__header--wrap">
+                        <div class="card__title-group">
+                            <h2 class="card__title">Yetkili Kartlar</h2>
+                            <span class="card__badge card__badge--ghost" id="cards-count">0 kart</span>
                         </div>
-                        <form class="cards-admin__row" id="card-form" autocomplete="off">
-                            <input type="text" id="card-uid" placeholder="Kart UID (8/14/20 hex)" maxlength="20" spellcheck="false" required>
-                            <input type="text" id="card-name" placeholder="Kart adı (ör. Ayşe)" maxlength="24" required>
-                            <button type="submit" class="btn btn--unlock" id="card-add">Ekle</button>
+                        <p class="cards-sync-note" id="cards-sync" role="status"></p>
+                    </div>
+
+                    <ul class="cards-list" id="cards-list"></ul>
+
+                    <div class="cards-admin" id="cards-admin" hidden>
+                        <div class="cards-admin__learn">
+                            <button type="button" class="btn btn--secondary" id="card-learn">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+                                <span>Kart Ekle (Okut)</span>
+                            </button>
+                            <span class="helper-text" id="card-learn-status" role="status"></span>
+                        </div>
+                        <form class="cards-admin__form" id="card-form" autocomplete="off">
+                            <input type="text" class="mono" id="card-uid" placeholder="Kart UID (8 / 14 / 20 hex)" maxlength="20" spellcheck="false" required>
+                            <input type="text" id="card-name" placeholder="Kart adı (ör. Ahmet)" maxlength="24" required>
+                            <button type="submit" class="btn btn--primary" id="card-add">Ekle</button>
                         </form>
                     </div>
-                    <p class="lock-display__sub" id="cards-status" role="status"></p>
-                    <p class="lock-display__sub" id="cards-sync" role="status"></p>
+                    <p class="helper-text helper-text--spaced" id="cards-status" role="status"></p>
                 </section>
             </div>
 
             <!-- Footer -->
             <footer class="main-footer">
-                <span>SmartSafe v2.0 — Tüm hakları saklıdır © 2026</span>
+                <span id="footer-version">SmartSafe · SAFE-001</span>
+                <span>© 2026</span>
             </footer>
         </main>
     </div>
 
-    <!-- Image Zoom Modal -->
-    <div class="modal-overlay" id="image-modal-overlay">
-        <div class="modal modal--image">
-            <button class="modal__close" id="image-modal-close">&times;</button>
-            <img id="zoomed-image" src="" alt="Büyütülmüş fotoğraf">
+    <!-- Reusable Confirm Modal -->
+    <div class="modal-overlay" id="confirm-modal-overlay" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+            <div class="modal__icon" id="confirm-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>
+            </div>
+            <h3 class="modal__title" id="confirm-modal-title">İşlemi Onayla</h3>
+            <p class="modal__desc" id="confirm-modal-desc"></p>
+            <div class="modal__actions">
+                <button type="button" class="btn btn--secondary" id="confirm-modal-cancel">Vazgeç</button>
+                <button type="button" class="btn btn--primary" id="confirm-modal-ok">Onayla</button>
+            </div>
         </div>
     </div>
 
-    </div> <!-- End of app-content -->
+    <!-- Image Zoom Lightbox -->
+    <div class="modal-overlay" id="image-modal-overlay" aria-hidden="true">
+        <div class="modal modal--image" role="dialog" aria-modal="true" aria-label="Olay fotoğrafı önizleme">
+            <div class="modal__image-bar">
+                <span class="modal__image-caption" id="zoomed-caption">Erişim olayı fotoğrafı</span>
+                <button type="button" class="modal__close" id="image-modal-close" aria-label="Kapat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                </button>
+            </div>
+            <img id="zoomed-image" alt="Büyütülmüş olay fotoğrafı">
+        </div>
+    </div>
 
-    <!-- Animated Background -->
-    <div class="bg-grid"></div>
-    <div class="bg-glow bg-glow--1"></div>
-    <div class="bg-glow bg-glow--2"></div>
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
     <script src="script.js"></script>
 </body>
 </html>

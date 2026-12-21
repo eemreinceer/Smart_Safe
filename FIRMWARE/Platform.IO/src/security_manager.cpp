@@ -9,6 +9,7 @@
 #include "eventlogger.h"
 #include "wifi_manager.h"
 #include "cards.h"
+#include "tasks.h"
 
 #include <Arduino.h>
 #include <time.h>
@@ -16,6 +17,7 @@
 // ─── Event Queue ─────────────────────────────
 QueueHandle_t eventQueue = NULL;
 static QueueHandle_t auditQueue = NULL;
+static volatile bool s_auditInFlight = false;
 
 struct AuditEvent
 {
@@ -76,10 +78,16 @@ void queuePhotoHeapTest()
 }
 #endif
 
+bool securityHasPendingAudit()
+{
+    return s_auditInFlight || (auditQueue != NULL && uxQueueMessagesWaiting(auditQueue) > 0);
+}
+
 void securityProcessAudit()
 {
     AuditEvent event{};
     if (xQueueReceive(auditQueue, &event, pdMS_TO_TICKS(1000)) != pdTRUE) return;
+    s_auditInFlight = true;
 
     if (!event.authorized && event.deferredCapture && event.photo.data == nullptr)
         event.photo = capturePhotoBuffer(event.photoError);
@@ -97,6 +105,7 @@ void securityProcessAudit()
                         event.photo.data, event.photo.length, effectiveError);
     }
 
+    s_auditInFlight = false;
     freeCapturedPhoto(event.photo);
 }
 
@@ -106,6 +115,8 @@ static unsigned long s_lockUntil   = 0;
 static unsigned long s_alarmUntil  = 0;
 // Owned by taskSecurity. Zero means no learn capture to guard.
 static uint32_t s_learnedFieldSession = 0;
+static uint32_t s_lastRfidToggleAt    = 0;
+constexpr uint32_t kRfidToggleCooldownMs = 1000;
 static portMUX_TYPE  s_securityMux = portMUX_INITIALIZER_UNLOCKED;
 
 static bool deadlinePending(unsigned long deadline)
@@ -162,6 +173,7 @@ void securityCheckExpiry()
             setState(STATE_IDLE);
         stopAlarm();
         Serial.println("[SEC] Lockdown suresi doldu -> IDLE");
+        notifyCloudUrgent();
     }
 
     if (alarmExpired)
@@ -170,6 +182,7 @@ void securityCheckExpiry()
         if (getState() == STATE_ALARM)
             setState(securityIsLockedDown() ? STATE_LOCKDOWN : STATE_IDLE);
         Serial.println("[SEC] Alarm suresi doldu");
+        notifyCloudUrgent();
     }
 }
 
@@ -185,6 +198,7 @@ void securityHandleEvent(const SafeEvent& ev)
         s_alarmUntil = millis() + ALARM_DURATION_MS;
         portEXIT_CRITICAL(&s_securityMux);
         logEvent("REMOTE ALARM");
+        notifyCloudUrgent();
         return;
     }
 
@@ -194,6 +208,7 @@ void securityHandleEvent(const SafeEvent& ev)
         constexpr uint32_t kLearnWindowMs = 30000;
         lockSafe();
         cardsStartLearn(kLearnWindowMs, ev.requestedAtMs);
+        notifyCloudUrgent();
         return;
     }
 
@@ -211,6 +226,7 @@ void securityHandleEvent(const SafeEvent& ev)
             {
                 s_learnedFieldSession = ev.rfidFieldSession;
                 logEvent("CARD LEARNED");
+                notifyCloudUrgent();
             }
             // Keep the scan in learn mode even if the deadline expired during capture.
             return;
@@ -259,6 +275,7 @@ void securityHandleEvent(const SafeEvent& ev)
                 triggerAlarm();
                 logEvent("LOCKDOWN ACTIVATED");
                 Serial.println("[SEC] LOCKDOWN AKTIF!");
+                notifyCloudUrgent();
             }
             else
             {
@@ -273,6 +290,11 @@ void securityHandleEvent(const SafeEvent& ev)
 
     if (lockedDown || inAlarm)
     {
+        if (!isSafeLocked())
+        {
+            lockSafe();
+            notifyCloudUrgent();
+        }
         if (lockedDown && !inAlarm) setState(STATE_LOCKDOWN);
         Serial.println("[SEC] Lockdown/alarm aktif, yetkili acma reddedildi");
         return;
@@ -280,24 +302,53 @@ void securityHandleEvent(const SafeEvent& ev)
 
     if (authorized || remote)
     {
-        if (remote && (!wifiIsConnected() || !remoteUnlockIsFresh(ev.requestedAtMs) || !isSafeLocked()))
+        if (remote && (!wifiIsConnected() || !remoteUnlockIsFresh(ev.requestedAtMs)))
         {
-            Serial.println("[SEC] Uzaktan acma reddedildi");
+            Serial.println("[SEC] Uzaktan kilit komutu reddedildi");
             return;
         }
+        if (authorized && s_lastRfidToggleAt != 0 &&
+            static_cast<uint32_t>(millis() - s_lastRfidToggleAt) < kRfidToggleCooldownMs)
+        {
+            Serial.println("[SEC] Kilit toggle bekleme suresinde; tekrar okuma yoksayildi");
+            return;
+        }
+
         const char* method = remote ? "REMOTE" : cardName;
-        Serial.printf("[SEC] Yetkili giris: %s\n", method);
-        setState(STATE_AUTHORIZED);
-
-        if (!unlockSafe())
+        if (isSafeLocked())
         {
-            setState(STATE_IDLE);
-            return;
-        }
+            Serial.printf("[SEC] Yetkili giris: %s\n", method);
+            setState(STATE_AUTHORIZED);
 
-        s_failCount = 0;
-        setState(STATE_IDLE);
-        queueAudit(true, method);
-        logEvent(String("AUTHORIZED ") + method);
+            if (!unlockSafe())
+            {
+                setState(STATE_IDLE);
+                return;
+            }
+
+            if (authorized) s_lastRfidToggleAt = millis();
+            s_failCount = 0;
+            setState(STATE_IDLE);
+            notifyCloudUrgent();
+            queueAudit(true, method);
+            logEvent(String("AUTHORIZED ") + method);
+        }
+        else
+        {
+            Serial.printf("[SEC] Kasa kilitleniyor: %s\n", method);
+            lockSafe();
+            if (authorized) s_lastRfidToggleAt = millis();
+            s_failCount = 0;
+            setState(STATE_IDLE);
+            notifyCloudUrgent();
+
+            char lockMethod[32]{};
+            if (remote)
+                snprintf(lockMethod, sizeof(lockMethod), "REMOTE:LOCK");
+            else
+                snprintf(lockMethod, sizeof(lockMethod), "LOCK:%.24s", cardName);
+            queueAudit(true, lockMethod);
+            logEvent(String("LOCKED ") + method);
+        }
     }
 }

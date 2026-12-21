@@ -15,6 +15,12 @@
 #ifndef REQUIRE_PROVISIONING
 #define REQUIRE_PROVISIONING 0
 #endif
+#ifndef NET_LOG_ENABLE
+#define NET_LOG_ENABLE 0
+#endif
+#ifndef NET_LOG_PORT
+#define NET_LOG_PORT 2323
+#endif
 
 // ══════════════════════════════════════════════
 //  WiFi Ayarları

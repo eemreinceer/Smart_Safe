@@ -3,5 +3,6 @@
 
 void initOTA();
 void handleOTA();
+bool otaIsUpdating();
 
 #endif
