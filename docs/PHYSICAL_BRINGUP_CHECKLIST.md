@@ -6,7 +6,7 @@ elektriksel güvenlik veya mekanik kilit geri bildirimi kanıtı değildir.
 
 ## 1. Enerji vermeden önce — NO-GO kapısı
 
-- [ ] Güncel şema, PCB ve Gerber aynı revizyonu temsil ediyor.
+- [ ] Güncel KiCad şeması ile `PCB/PERFBOARD_WIRING_GUIDE.md` aynı revizyonu temsil ediyor.
 - [ ] ESP32-CAM, RC522, DFPlayer ve MOSFET pinleri gerçek kablolamayla eşleşiyor.
 - [ ] GPIO2, GPIO12 ve GPIO15 strapping-pin etkileri harici devreyle birlikte kontrol edildi.
 - [ ] RC522 beslemesi ve tüm SPI sinyalleri 3.3 V seviyesinde.
@@ -41,7 +41,8 @@ Bu bölümde tek bir madde bile belirsizse durum **NO-GO**'dur.
 - [ ] Tanımsız kart kilidi açmıyor ve audit event oluşturuyor.
 - [ ] Üç hatalı deneme lockdown ve alarm oluşturuyor.
 - [ ] Lockdown sonunda RFID taraması kontrollü olarak geri geliyor.
-- [ ] Cloud/web panelinden kilit açma yolu bulunmuyor.
+- [ ] Panelde yalnızca admin uzaktan açma isteği gönderebiliyor. Süresi geçen veya tekrar gönderilen istek açma yapmıyor.
+- [ ] Uzaktan açma lockdown ve alarm sırasında reddediliyor. Geçerli bir istek sürgüyü 3 saniye açıyor ve uzaktan erişim kaydı oluşturuyor.
 - [ ] Wi-Fi ve Firebase kapalıyken tanımlı RFID kart yerel olarak çalışıyor.
 - [ ] Wi-Fi geri geldiğinde offline log ve NTP davranışı doğrulanıyor.
 - [ ] Reset/brownout sonrası actuator varsayılan olarak kilitli kalıyor.
@@ -69,5 +70,6 @@ değildir; oscilloscope veya logic analyzer kaydı alınmalıdır.
 - **BLOCKED:** Kısa devre, ters polarite, boot instability, brownout, aşırı akım/ısı veya fail-open davranış var.
 - **UNKNOWN:** Ölçülmemiş her elektriksel veya mekanik davranış.
 
-Mevcut repository durumu, PCB ve fiziksel ölçümler tamamlanana kadar
+Bu prototip delikli plaket üzerinde kurulacaktır; PCB/Gerber bu aşamanın kabul
+koşulu değildir. Fiziksel kablolama ve ölçümler tamamlanana kadar mevcut durum
 **software-verified / physical NO-GO** olarak kabul edilir.

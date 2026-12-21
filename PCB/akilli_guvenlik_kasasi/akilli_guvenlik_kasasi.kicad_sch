@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "SmartSafe - RFID Tabanli Kasa Kontrol Sistemi")
-		(date "2026-10-11")
-		(rev "SCH-R6")
+		(date "2026-10-25")
+		(rev "SCH-R7")
 		(company "Bitirme Projesi")
 		(comment 1 "Ilk prototip: yalniz mevcut malzemeler, ek koruma parcasi yok")
 		(comment 2 "Solenoid: 16 ohm, nominal 0.75 A, 9 W")
@@ -2757,7 +2757,7 @@
 		)
 		(uuid "88435485-df41-44c9-9e11-41edb543da5c")
 	)
-	(label "SOL_12V"
+	(label "+12V"
 		(at 76.2 152.4 180)
 		(effects
 			(font
@@ -2777,7 +2777,7 @@
 		)
 		(uuid "9665be69-39ba-43ea-aa02-019d1d7143cf")
 	)
-	(label "SOL_12V"
+	(label "+12V"
 		(at 77.47 182.88 180)
 		(effects
 			(font
@@ -3097,7 +3097,7 @@
 		)
 		(uuid "958530d0-387e-4158-afcb-bb8e4e4c8188")
 	)
-	(text "- D1 is 1N4007: cathode/band -> SOLENOID_12V, anode -> SOLENOID_LOW; on/off drive only, no PWM."
+	(text "- D1 is 1N4007: cathode/band -> +12V, anode -> SOL_LOW; on/off drive only, no PWM."
 		(exclude_from_sim no)
 		(at 289.56 198.12 0.0000)
 		(effects
@@ -3107,7 +3107,7 @@
 		)
 		(uuid "a682787f-8d05-4f6f-893c-ebce1b805b43")
 	)
-	(text "- IRLZ44N at 3.3 V gate is acceptance-tested: measure VDS and case temperature under load."
+	(text "- IRLZ44N RDS(on) is not specified at 3.3 V; prove Q1 with current-limited VDS/temperature test before solenoid use."
 		(exclude_from_sim no)
 		(at 289.56 203.2 0.0000)
 		(effects
@@ -3117,7 +3117,7 @@
 		)
 		(uuid "c469cdb9-2422-4654-a688-72f8ecc1df54")
 	)
-	(text "- GPIO2, GPIO12 and GPIO15 are boot-strapping sensitive; verify cold boot with all modules connected."
+	(text "- GPIO12 is a strap pin and must stay LOW at reset; check DFPlayer RX does not pull it HIGH. Verify cold boot."
 		(exclude_from_sim no)
 		(at 289.56 208.28 0.0000)
 		(effects

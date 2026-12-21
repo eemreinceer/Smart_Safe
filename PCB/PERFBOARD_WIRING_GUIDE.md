@@ -1,8 +1,18 @@
 # SmartSafe Delikli Plaket Bağlantı ve Bring-up Rehberi
 
-Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R6` içindir. Modül
+Bu rehber `akilli_guvenlik_kasasi.kicad_sch` revizyon `SCH-R7` içindir. Modül
 klonlarında pin sırası değişebileceği için lehimden önce fiziksel modül üzerindeki
 silkscreen yazılarıyla aşağıdaki pin adlarını karşılaştır.
+
+İsteğe bağlı görsel yerleşim taslağı [`perfboard_placement_reference.png`](perfboard_placement_reference.png)
+dosyasında bulunur. Taslak yaklaşık boyutludur, elektriksel bağlantıları göstermez
+ve üretim PCB'si değildir; gerçek modülleri ve plaketi ölçerek yerleşimi uyarla.
+Bağlantı kararlarında bu görsel yerine aşağıdaki tabloları ve SCH-R7 şemasını kullan.
+
+ESP32-CAM ve DFPlayer için şemadaki J2/J3/J6/J7, fiziksel kartların işlevsel
+pin sıralarını temsil eder. Delikli plakette bağlantıyı konektör numarasına göre
+değil, modül üzerindeki `5V`, `3V3`, `GND`, `IO12`, `RX`, `SPK1` gibi pin
+etiketlerine göre yap.
 
 Bu ilk prototipte yeni malzeme eklenmez. Kullanılan küçük devre elemanları eski
 repo şemasında zaten bulunan `1 x 470 µF`, `1 x 1N4007`, `1 x 1 kΩ`,
@@ -10,13 +20,21 @@ repo şemasında zaten bulunan `1 x 470 µF`, `1 x 1N4007`, `1 x 1 kΩ`,
 satın alınacak parçaları değil, mevcut jumper kabloların/lehimli kabloların
 bağlantı noktalarını temsil eder.
 
+> **Güvenlik kapısı:** Bu rehber mevcut parçalarla çizilmiş bir bağlantı
+> planıdır; tek başına enerji verme izni değildir. Bu prototipte giriş sigortası
+> ve ters polarite koruması bulunmadığı için `docs/PHYSICAL_BRINGUP_CHECKLIST.md`
+> içindeki enerji verme öncesi koşullar henüz sağlanmış sayılmaz. Özellikle
+> 12 V adaptörü veya solenoidi bağlamadan önce checklist'teki sigorta, erişilebilir
+> güç kesme, akım sınırlama ve polarite doğrulama koşullarını karşıla. Bunlar
+> karşılanamıyorsa devreye enerji verme ve solenoid testi yapma.
+
 ## 1. Montaj ilkeleri
 
 - Modülleri mevcut jumper kablolar veya lehimli kablolarla bağla. Elinde uygun
   soket yoksa yeni soket satın alma zorunluluğu yoktur; fakat modül pinlerini
   aşırı ısıtmamaya dikkat et.
 - Solenoid akım yolunu breadboard veya ince lehim köprülerinden geçirme.
-  `+12V`, `SOL_12V`, `SOL_LOW` ve solenoid GND dönüşünde kısa, en az
+  `+12V`, `SOL_LOW` ve solenoid GND dönüşünde kısa, en az
   `0.5 mm²` kablo kullan.
 - Logic GND ile solenoid GND ortaktır; solenoid dönüşünü ESP32-CAM altından
   dolaştırma. Dönüşü doğrudan güç girişindeki star-ground noktasına götür.
@@ -86,11 +104,21 @@ RC522 kesinlikle 5 V ile beslenmez. SPI kablolarını kısa tut.
 `SPK1` ve `SPK2` diferansiyel çıkıştır; hoparlörün hiçbir ucunu GND'ye bağlama.
 DFPlayer `TX` bu tasarımda kullanılmıyor.
 
+Firmware alarm dosyasını `/mp3/0001.mp3` yolundan `playMp3Folder(1)` ile
+çağırır. İlk test için `DF_ALARM_VOLUME=10` seçilmiştir. Tek yönlü UART
+nedeniyle firmware, modülün veya SD kartın gerçekten hazır olduğunu doğrulayamaz;
+ses çıkışı fiziksel olarak kontrol edilmelidir.
+
+GPIO12, ESP32-CAM'in açılış strap pinidir. Kartın 3.3 V flash seçimi için reset
+sırasında düşük kalması gerekir. DFPlayer `RX` hattının bu pini yüksek seviyeye
+çekmediğini, modüller bağlıyken enerji vermeden önce doğrula; açılış başarısızsa
+solenoid bağlantısını yapma.
+
 ## 5. Solenoid sürücüsü
 
 | Bağlantı | Açıklama |
 |---|---|
-| +12V → J9 pin 1 | Solenoid pozitif ucu (`SOL_12V`) |
+| +12V → J9 pin 1 | Solenoid pozitif ucu; J1 girişiyle aynı `+12V` ağı |
 | J9 pin 2 → Q1 Drain | Solenoid negatif anahtarlama ucu (`SOL_LOW`) |
 | Q1 Source → GND | Doğrudan star-ground dönüşü |
 | ESP32-CAM GPIO2 → R1 220 Ω → Q1 Gate | Solenoid kontrol sinyali |
@@ -161,9 +189,13 @@ fail-closed olarak başlatmaz. OTA hostname'i `smart-safe` olarak ayarlanmışt�
 | LM2596 +5 V, kamera + DFPlayer aktif | Tercihen 4.75 V altına düşmemeli | |
 | ESP32-CAM 3V3 | Yaklaşık 3.3 V; reset/brownout olmamalı | |
 | Solenoid akımı | Yaklaşık 0.7-0.75 A | |
-| Q1 VDS, solenoid açık | Tercihen 0.2 V altında | |
+| Q1 VDS, solenoid açık | Tercihen 0.2 V altında; akım sınırlı testte ölç | |
 | Q1 sıcaklığı | Tekrarlı testte anormal yükselme olmamalı | |
 | Cold boot | Tüm modüller bağlıyken her açılışta başarılı | |
+
+IRLZ44N için RDS(on) değeri 3.3 V gate seviyesinde garanti edilmez. Solenoidi
+bağlamadan önce akım sınırlı testte MOSFET üzerindeki VDS ve sıcaklığı ölç; kabul
+kriterleri karşılanmıyorsa solenoidi kullanma.
 
 Fiziksel kilit konum sensörü bulunmadığı için yazılımdaki kilit durumu yalnızca
 verilen komutu ifade eder; mekanik kilidin gerçekten hareket ettiğini ayrıca
