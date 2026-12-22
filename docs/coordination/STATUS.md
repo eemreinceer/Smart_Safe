@@ -23,7 +23,7 @@
 | ID | Durum | Sorumlu ve dal | Bağımlılık, inceleme ve engel |
 |---|---|---|---|
 | COORD-5 | APPROVED | Codex · `codex/agent-governance` | İki ACK kabul edildi, HANDOFF-01 okundu. |
-| SS-P0-01 | BLOCKED | Antigravity · `agent/antigravity/ss-p0-01` | [Rev 1 değişiklik talebi](tasks/SS-P0-01/DECISION.md). Rev 2 teslim alındı (`41563f6`). Teknik karar ve SS-P0-02 ile komut uyumu açık. |
+| SS-P0-01 | CHANGES_REQUESTED | Antigravity · `agent/antigravity/ss-p0-01` | [Rev 2 inceleme kararı](tasks/SS-P0-01/DECISION.md). Antigravity rev 3 planını, OpenCode onun yönetiminde salt okunur test matrisini hazırlayacak. |
 | SS-P0-02 | CHANGES_REQUESTED | Antigravity · `agent/antigravity/ss-p0-02` | [Rev 1 kararı](tasks/SS-P0-02/DECISION.md). Mevcut admin açma korunacak. Yeni uzaktan kontrol kapsam dışında. |
 | SS-HW-01 | BACKLOG | Proje sahibi kararı, Codex hazırlığı · dal atanmadı | Darbe ve tekrar sınırı, ölçüm ve yük izni bekleniyor. |
 | SS-P1-01…04 | BACKLOG | Atama ve branch yok | [Paketler](ARCHITECTURE.md). Ortak dosya devri, risk ve test planları bekleniyor. |
@@ -31,6 +31,6 @@
 ## En küçük uygulama sırası
 
 1. Stash ve untracked handoff korunur.
-2. Antigravity P0-02 planını karara göre daraltır. Codex iki planın darbe süresi ve eski istemci uyumunu birlikte inceler.
+2. Antigravity P0-01 rev 3 ve daraltılmış P0-02 rev 2 planlarını sunar. Codex iki planın darbe süresi ve eski istemci uyumunu birlikte inceler.
 3. Yazılı onaydan sonra tek uygulayıcı, kilitli dosyalar, ayrı ürün ve rapor commit’leri. Aynı ürün SHA’sına iki kademeli inceleme ve ayrı saha kanıtı gerekir.
 4. Yalnız ürün içeren entegrasyon adayı, hedef main ve test kanıtları proje sahibine sunulur. Merge ve push izinleri ayrıdır. Şu anda ürün entegrasyonuna hazır teslim yoktur.

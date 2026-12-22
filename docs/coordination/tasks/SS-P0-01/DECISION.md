@@ -1,4 +1,17 @@
-# SS-P0-01 · Rev 1 inceleme kararı
+# SS-P0-01 · Teknik inceleme kararları
+
+## Rev 2 · CHANGES_REQUESTED · 23 Aralık 2026
+
+Codex planı `agent/antigravity/ss-p0-01` @ `41563f6d65564ba293c9984b420b18fd1f2a4ee4` ve ürün tabanını `faa3d4b77ac543bbb4b9f40960de7757ce1c194c` inceledi. Rev 2 WIP envanterini, sensör telemetrisinin ertelenmesini ve iki sürücü için ayrı test hedeflerini belgeliyor. 3000 ms yazılım hedefidir. Fiziksel darbe ve tekrar sınırı SS-HW-01 kapsamında açıktır.
+
+1. **HIGH · Pulse sahipliği (plan §2, §6.1).** Planda LOW sonrasında spinlock dışında stop var. Eski stop ile sonraki reset farklı yürütme bağlamlarında sıralanabiliyorsa yeni darbenin timer’ı iptal edilebilir. Benzer biçimde, arm sırasında sıradan bir kapatma isteği gelirse GPIO zaten LOW olduğundan yalnız durum bitini kontrol etmek bekleyen arm işlemini iptal etmeye yetmeyebilir. Rev 3 her çağrının sahibini tabandaki çağrı yerleriyle gösterir. Olası sıralamalarda iptal önceliğini tanımlar ve olanaksız dediği sıralamaların nedenini belgeler. Test, eski callback kadar eski stop ve arm sırasında kapanmayı da kapsar.
+2. **HIGH · Deadline ve ölçüm (plan §2).** Tabanın `tasks.cpp:356–395` döngüsünde servis dışında OTA doğrulama, log ve durum sorguları var. Sondaki 50 ms göreli bekleme en uzun servis aralığını belirlemez. Rev 3 arm başlangıcını, GPIO HIGH kenarını ve LOW kenarını ayrı tanımlar. Arm gecikirse güvenli biçimde kısalan darbenin kabulünü açıklar. +50/+100 ms hedeflerinin koşullarını, iki yol gecikirse davranışı ve fiziksel ölçüm kapısını gösterir. Host saati donanım zamanlama kanıtı sayılmaz.
+3. **MEDIUM · Testin doğru nedenle geçmesi (plan §6).** GPIO16 negatif testindeki terslenmiş derleyici çıkışı eksik header veya test dosyasıyla da geçer. Aynı fixture için önce geçerli pinle başarılı derleme, sonra 16 ile yalnız beklenen PSRAM tanısı aranır. İki build ve dashboard/emulator komutlarının her biri için başlangıç dizini belirtilir. Kuyruk senaryosunda elle `serviceLock()` çağırmak yerine taskSystem servis bağlantısının nasıl doğrulanacağı yazılır.
+4. **HIGH · Bağımlılık (§7).** [SS-P0-02 kararı](../SS-P0-02/DECISION.md) geçerlidir. Mevcut admin uzaktan açma korunur. Yeni komut kanalı/capability eklenmez. Eski panelin kapatma niyetini açmaya dönüştürebilen sürüm eşleşmesi için iki planın ortak kabul ve geri dönüş koşulu gerekir.
+
+**Görevlendirme.** Antigravity rev 3 planının sahibi ve OpenCode görev yöneticisidir. Aynı plan dalında yalnız `docs/coordination/tasks/SS-P0-01/PLAN.md` revize edilebilir. Yazmadan önce mevcut rev 2 plan kilidini sahibi rev 3’e geçirip kontrol eder. OpenCode, Antigravity üzerinden yalnız salt okunur çağrı sırası ve test matrisi hazırlayıp Antigravity’ye teslim eder. Her satırda önkoşul, gözlenebilir çıktı ve doğrulama katmanı bulunur. Antigravity rev 3 tam SHA ve matrisi Codex’e sunar. Yeni teknik karara kadar ürün uygulaması kapalıdır.
+
+## Rev 1 inceleme kararı
 
 **CHANGES_REQUESTED · 22 Aralık 2026 · Codex · COORD-5**
 [Antigravity planı](https://github.com/eemreinceer/Smart_Safe/blob/55ff87e99a18c6842e46403ec035349f22ef88e2/docs/coordination/tasks/SS-P0-01/PLAN.md) · `agent/antigravity/ss-p0-01` · `55ff87e99a18c6842e46403ec035349f22ef88e2`
