@@ -1,11 +1,11 @@
 # Ajanlar ve mevcut durum
 
-**Protokol** COORD-3 · **Tarih** 22 Aralık 2026
+**Protokol** COORD-4 · **Tarih** 22 Aralık 2026
 
 | Rol | Kimlik | Okuma teyidi | Görev durumu |
 |---|---|---|---|
-| Baş mühendis | Codex | COORD-3 ile hiyerarşi, teyit ve repo hijyeni güncellendi. | Koordinasyon kuruldu. |
-| Uygulama koordinatörü | Antigravity | **Kabul.** ACK `a4d45c0c6e71ec51f1ceed463300f56b1e39925b`, `agent/antigravity/coord-3-onboarding`. | `SS-P0-01` planı bekleniyor. Antigravity onboarding dosyasının kilidini bırakabilir. |
+| Baş mühendis | Codex | COORD-4 ile Git kimliği ve main hijyeni güncellendi. | Koordinasyon kuruldu. |
+| Uygulama koordinatörü | Antigravity | **Kabul.** ACK `a4d45c0c6e71ec51f1ceed463300f56b1e39925b`, `agent/antigravity/coord-3-onboarding`. | `SS-P0-01` planı bekleniyor. Antigravity onboarding dosyasının kilidini bırakabilir. COORD-4 değişiklikleri için yeni teyit bekleniyor. |
 | Önceki yerel alt ajan | Codex `smartsafe_followup` | Önceki COORD-2 teyidi tarihsel kayıttır. Bu ajan yeni görev hiyerarşisinde uygulama rolü almaz. | Önceki uygulama durduruldu. Yeni görev onayı verilmedi. |
 | Alt uygulama ajanı | `opencode` | **Düzeltme gerekli.** ACK `9e1a3cea9be6da0fc1f656b3a46b960780141159` yalnızca teyit dosyasını ekliyor ancak ortak `codex/schematic-cleanup` dalına yazılmış. | Kendi branch/worktree’sinde yeniden teyit ve Antigravity ön incelemesi bekleniyor. Yeni görev onayı verilmedi. |
 

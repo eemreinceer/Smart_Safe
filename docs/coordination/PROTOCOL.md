@@ -1,6 +1,6 @@
 # SmartSafe ajan çalışma protokolü
 
-**Revizyon** COORD-3 · **Tarih** 22 Aralık 2026
+**Revizyon** COORD-4 · **Tarih** 22 Aralık 2026
 
 ## Yetki ve hiyerarşi
 
@@ -53,6 +53,13 @@ python3 scripts/agent_lock.py release --agent antigravity/fw-01 --task SS-P0-01 
 - Ajan kimliği, görev ve revizyon birlikte sahipliği tanımlar. İlk değişiklikten ve teslimden önce `check` kullan. Son diff’in onaylı kapsamla eşleştiğini doğrula.
 - Bir işi durdurduğunda kilit kaydını ve mevcut diff’i teslim et. Kilit süre dolunca kendiliğinden açılmaz. Ajan erişilemiyorsa Antigravity, çalışma süreçlerinin durduğunu ve diff’in korunduğunu doğrular. Baş mühendis devir kararı verdikten sonra kayıt mevcut kimlikle serbest bırakılır ve yeni sahibine alınır. Karar handoff’a yazılır.
 - Araç aynı kayıt üzerinde eşzamanlı kilit almayı engeller. Editörün doğrudan dosya yazmasını veya bir ajanın yanlış kimlik beyan etmesini engellemez. Onay kaydı ve kapsam denetimi bu yüzden zorunludur. Ajanlar işletim sistemi izinlerini veya Git geçmişini kilit aracı olarak değiştirmez.
+
+## Git kimliği ve main hijyeni
+
+- Yeni commit’lerde author ve committer adı tam olarak `eemreinceer`, e-posta `239610457+eemreinceer@users.noreply.github.com` olmalı. GitHub’a push etmeden önce etkin hesabın `eemreinceer` olduğunu doğrula. Ajan adı ve `Co-authored-by` gibi farklı kişilere atıf yapan trailer’lar commit mesajlarına eklenmez. Ajan izlenebilirliği branch, plan, ACK ve handoff kayıtlarında tutulur.
+- Repo kimliği linked worktree’lerde paylaşılır. Başka klonda işe başlamadan önce aynı **repo-local** ayarları kontrol et. `git var GIT_AUTHOR_IDENT`, `git var GIT_COMMITTER_IDENT` ve `gh api user --jq .login` ile doğrula. Bu kural yeni commit ve push’lar için geçerlidir. Geçmiş commit’ler yeniden yazılmaz.
+- `main` ve `origin/main` yalnız SmartSafe ürün dosyaları ve ürüne ait dokümanları taşır. `AGENTS.md`, `docs/coordination/`, ajanlara özel mimari veya operasyon belgeleri, handoff, ACK, plan ve onay kayıtları, ajan çalışma profilleri ve kilit aracı koordinasyon branch’lerinde kalır.
+- Entegrasyon öncesi hedef commit ağacını, değişen dosyaları ve yeni commit’lerin kimliğini kontrol et. Yalnızca ürün kapsamındaki commit veya dosyaları aktar. Bir ajan branch’inin geçmişini toptan birleştirmek koordinasyon belgelerini de taşıyacaksa değişiklikleri ayır. `main` push yetkisi ve ayrı canlı dağıtım kuralı geçerliliğini korur.
 
 ## Repo hijyeni ve ihlal halinde durma
 

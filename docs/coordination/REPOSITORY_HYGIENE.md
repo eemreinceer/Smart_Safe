@@ -7,7 +7,7 @@ Bu kontrol her onaylı değişikliğin commit ve push öncesi yapılır. Ajan ke
 1. `git status --short --branch`, `git branch --show-current` ve `git diff --name-only` ile branch ve dosya kapsamını doğrula. Başkasının untracked veya unstaged dosyasını kendi işine katma.
 2. Yalnızca onaylı ve kilitli dosyaları tek tek stage et. Çalışma dizininin tamamını topluca stage etme. `git diff --cached --name-status` ve `git diff --cached --check` ile kapsamı ve whitespace’i doğrula.
 3. Commit’leri tek işe odakla. İlgisiz format, bağımlılık, çıktı ve toplu yeniden adlandırmaları aynı commit’e koyma. Geçersiz eski handoff’ları silmeden önce durumlarını açıkça işaretle ve sahiplerinden devir al.
-4. Push öncesi kendi branch’inin uzak ref’ini doğrula. Force push, branch silme ve geçmişi yeniden yazma için proje sahibine bildir. `main` entegrasyon ve push yetkileri [protokolde](PROTOCOL.md) tanımlı.
+4. Push öncesi kendi branch’inin uzak ref’ini ve etkin GitHub hesabının `eemreinceer` olduğunu doğrula. Yeni commit’lerin author ve committer kimliğini [protokole](PROTOCOL.md) göre kontrol et. Force push, branch silme ve geçmişi yeniden yazma için proje sahibine bildir. `main` entegrasyon ve push yetkileri [protokolde](PROTOCOL.md) tanımlı.
 5. Commit’te ve teslimde gerçek test durumunu belirt. Başarısız veya çalıştırılamayan testi gizleme. Logların tamamı yerine güvenli özetleri ve varsa yetkili CI kanıt bağlantısını paylaş.
 
 ## Depoya girmeyecek veriler
@@ -18,6 +18,10 @@ Bu kontrol her onaylı değişikliğin commit ve push öncesi yapılır. Ajan ke
 - Denetim veya handoff içinde erişim bilgisi, yeniden kullanılabilir oturum verisi ve canlı sisteme ait gereksiz ayrıntı. Kişisel ve gizli bilgiler paylaşılmadan önce çıkarılır.
 
 Şüpheli credential görünürse içeriği mesaja kopyalama. Güvenli bir yolla Codex’e dosya adı ve risk bildir. Rotasyon gerekiyorsa proje sahibiyle koordine edilir.
+
+## Main kontrolü
+
+Baş mühendis aday `main` commit’inin dosya ağacını ve `origin/main` ile diff’ini incelemeden entegrasyonu kabul etmez. `AGENTS.md`, `docs/coordination/`, ajanlara ait `HANDOFF*.md` ve benzeri kayıtlar, `.agents/`, `.codex/` ve `scripts/agent_lock.py` koordinasyon kapsamındadır. Bu listeye girmeyen ama yalnız ajan organizasyonunu tarif eden Markdown da `main` kapsamına girmez. Ürünün çalışma mimarisi veya donanım dokümanı bu istisnadan etkilenmez.
 
 ## Teslim kontrolü
 

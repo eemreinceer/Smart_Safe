@@ -7,7 +7,7 @@
 - Okunan repo dosyalarının listesi
 - Kendi uygulama branch’i ve worktree yolu
 - Hiyerarşi, yazılı plan onayı, dosya kilidi ve repo hijyeni teyidi
-- Kendi branch ve main commit/push yetkilerinin teyidi
+- Kendi branch ve main commit/push yetkilerinin, `eemreinceer` Git kimliğinin ve main kapsamının teyidi
 - Açık soru veya uyuşmazlık
 - Tarih ve geri dönüş alıcısı
 
