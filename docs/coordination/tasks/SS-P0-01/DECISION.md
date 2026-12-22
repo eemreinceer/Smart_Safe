@@ -1,0 +1,16 @@
+# SS-P0-01 · Rev 1 inceleme kararı
+
+**CHANGES_REQUESTED · 22 Aralık 2026 · Codex · COORD-5**
+[Antigravity planı](https://github.com/eemreinceer/Smart_Safe/blob/55ff87e99a18c6842e46403ec035349f22ef88e2/docs/coordination/tasks/SS-P0-01/PLAN.md) · `agent/antigravity/ss-p0-01` · `55ff87e99a18c6842e46403ec035349f22ef88e2`
+Önerilen taban `faa3d4b77ac543bbb4b9f40960de7757ce1c194c`, önerilen uygulayıcı `opencode`. Ürün dosyası ve uygulama izni yok. Kararın kaynağı bu kayıt ve proje sahibinin 22 Aralık çoklu ajan talimatıdır. Yalnız [planlama devri](../../ANTIGRAVITY_HANDOFF.md) geçerlidir.
+
+## Rev 2 için zorunlu düzeltmeler
+
+1. **HIGH · Başlangıç ve sahiplik.** Rev 1 eski protokole ve eksik WIP envanterine dayanıyor. [Taban kaydındaki](../../BASELINE.md) 22 değişen ve 25 ek dosyayı salt okunur karşılaştır. Solenoid kodu, varsayılan kapalı sensör, mock ve testlerin bir bölümü zaten var. Her yol için koru/uyarla/yeniden yaz gerekçesi ve sahibin devir kanıtı gerekli. Stash apply/pop/drop yok. Yeni tabanda ürün dışı dosyaları taşıma. Uygulama worktree’sinde script yoksa aynı Git ortak dizinindeki doğrulanmış koordinasyon scriptini kullan.
+2. **CRITICAL · Çıkış süresi.** Tabanın `lock_real.cpp:20–47` kodunda HIGH sonrası otomatik kesme yok. İlk enerjilenmede uzatılamayan hedefi, zaman kaynağını, dispatch gecikmesini, ölçüm toleransını ve kabul eşiğini ayır. 3000 ms şimdilik yazılım hedefidir. Timer ile taskSystem aynı MCU’ya bağlıdır. Gecikmiş callback ve periyodik servis tek başına garantili fiziksel üst sınır sağlamaz. İzin verilen darbe ve tekrar oranı donanım kanıtına bağlanmalı. Gerekirse bağımsız donanımsal kesme seçeneği proje sahibine sunulmalı.
+3. **HIGH · Test boşluğu.** Gerçek ve mock sürücüye ayrı test komutları ekle. Timer oluşturma/reset hatası, iptal başarısızlığı, eski callback, erken kapama ve yeni darbe, sayaç taşması, yeniden açma, arm sırasında OTA inhibit, alarm, timer gecikmesi ve dolu kuyrukta yedek kapanmayı test et. GPIO LOW geçişi log, ağ ve bildirimden önce olsun. Spinlock içinde bekleme veya task bildirimi olmasın. Kapanma bildirimi iki servis çağrısı arasındaki geçişi de yakalasın. GPIO16 negatif build ve sensörsüz durumda fiziksel konumun bilinmiyor kalması için okuma testi ekle. Sensör telemetrisi ayrı değişiklikse gerekçelendir veya ertele.
+4. **CRITICAL · Komut niyeti.** Panelde `web/script.js:776–804` ve firmware’de `security_manager.cpp:415–461` aynı komutu iki yönlü kullanıyor. Kapatma isteği işlenmeden otomatik kapanırsa toggle yeniden açabilir. SS-P0-02 taslağını şimdi hazırla. Ortak dosyaları sırayla, kilit devriyle işle. Eski/yeni panel × eski/yeni firmware, eski bekleyen istek, stale status, tekrar, yetkisiz rol, süre aşımı, tek claim, alarm/OTA ve OWNER öğrenme testlerini tanımla. Belirsiz kapatma hiçbir zaman açma üretmemeli. Yeni protokolde admin uzaktan açma korunmalı. İki sözleşme birlikte doğrulanmadan P0-01 tek başına sahaya çıkamaz.
+
+## Kabul sınırı
+
+Antigravity rev 2’de tam taban, worktree, izinli/korunan yollar, kabul ölçütleri, test komutları, rollback ve bağımsız incelemeyi belirtir. Yetki ancak yeni yazılı kararla açılır. Solenoid ayrılmış çıkış ölçümü ve yük testi ayrı proje sahibi iznine bağlıdır. Bu kayıt hiçbir entegrasyon, main push, Firebase işlemi, OTA veya fiziksel test başlatmaz.

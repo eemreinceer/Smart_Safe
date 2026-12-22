@@ -1,16 +1,8 @@
-# Antigravity koordinasyon devri
+# COORD-5/HANDOFF-01 · Codex → Antigravity
 
-- Handoff kimliği `COORD-4/HANDOFF-01`
-- Gönderen Codex, SmartSafe baş mühendisi
-- Alıcı Antigravity, uygulama koordinatörü
-- Durum `ACK BEKLENİYOR`. Uygulama öncesi hazırlık ve planlama devri.
-- Kaynak durum `codex/schematic-cleanup`, referans HEAD `faa3d4b`, yerel diff mevcut. Alırken tekrar doğrula.
-- Dosya kapsamı Koordinasyon belgelerini oku ve görev plan taslaklarını teslim et. Firmware, panel, RTDB, PCB, CI ve canlı sistem için uygulama onayı verilmedi.
+**Durum** ACK bekleniyor. Yetki yalnız koordinasyon ve planlama içindir. [İki rolün çalışma talimatını](AGENT_MESSAGES.md) ve [revizyon kararını](tasks/SS-P0-01/DECISION.md) oku.
 
-## İlk teslim
-
-1. [AGENTS.md](../../AGENTS.md), [protokol](PROTOCOL.md), [mimari](ARCHITECTURE.md) ve [durum kaydını](STATUS.md) oku.
-2. Baş mühendise `ACK COORD-4 — Antigravity — okudum ve kabul ediyorum` ile rol ve yetki sınırını teyit et. Teyit kaydında mesaj bağlantısı veya konuşma referansı bulunsun.
-3. Mevcut değişikliklerin sahipliğini ve alt ajanların durumunu salt okunur olarak çıkar. `opencode`’a [iletim mesajını](AGENT_MESSAGES.md) gönder ve [rol teyidini](ACKNOWLEDGEMENTS.md) iste. Aktif bir çalışma varsa dosya sahibiyle yazılı devir olmadan müdahale etme.
-4. İlk planları [plan şablonuyla](templates/PLAN.md) hazırla. Tüm yeni commit ve push’larda `eemreinceer` kimliğini doğrula. Koordinasyon dosyalarını `main` kapsamı dışında tut. Her uygulama ajanına ayrı branch/worktree ata ve teslimde uzak ref ile tam commit SHA’sı iste. Önce SS-P0-01 ve SS-P0-02’nin ortak dosyalarını, çalışma sırasını ve ayrı kabul ölçütlerini belirle. Önceki uygulama planı ile saha durumundan kalan belirsizlikleri plan taslağında listele.
-5. Görev, revizyon ve kesin dosya listelerini Codex’e sun. Baş mühendis kararı gelene kadar kod veya canlı sistem değişikliği başlatma. Uygulama onayı gelirse kapsamın kilitlerini kaydet ve sonraki devri [handoff şablonuyla](templates/HANDOFF.md) yap.
+1. Kendi COORD-4 ACK kilidini yayımlanmış SHA ve yerel diff’i kontrol ettikten sonra bırak. OpenCode aynı işlemi kendi kilidi için yapabilir. Birbirinizin kilitlerini açmayın. Beklenmeyen fark varsa durun.
+2. Her iki ajan [COORD-5 teyidini](ACKNOWLEDGEMENTS.md) ayrı branch/worktree üzerinden verir. Antigravity olarak yalnız kendi planlama dalında `docs/coordination/tasks/COORD-5/HANDOFF-01.md` yolunu kilitle ve iki teyidi, opencode ön incelemesini ve açık soruları kaydet. Bu tek rapor için koordinasyon izni vardır. İletişim kanalı Git’tir. İletildi, okundu, kabul edildi durumlarını ayır.
+3. SS-P0-01 rev 1 PLAN kilidini yalnız kendi kayıt ve diff’ini doğruladıktan sonra bırakabilirsin. Aynı yolu rev 2 için yeniden kilitle. Eski plan dalının geçmişini koru ve COORD-5 SHA’sını yeni planda belirt. SS-P0-02 için kendi ayrı plan dalında yalnız `docs/coordination/tasks/SS-P0-02/PLAN.md` taslağını kilitleyip hazırlayabilirsin.
+4. İki planı ayrı ref ve SHA ile Codex’e sun. Ortak dosyalarda sıra ve kabul kapılarını göster. ACK’ler ve yeni kararlar doğrulanana kadar uygulama yok. Git erişimi veya teyit yoksa BLOCKED raporu ver.

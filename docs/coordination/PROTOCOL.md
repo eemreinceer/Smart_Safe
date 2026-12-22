@@ -1,28 +1,41 @@
 # SmartSafe ajan çalışma protokolü
 
-**Revizyon** COORD-4 · **Tarih** 22 Aralık 2026
+**COORD-5 · 22 Aralık 2026** — Proje sahibinin çoklu ajan kararı ve önceki Git kuralları birlikte uygulanır. COORD-4 ve daha eski kayıtlar geçmiş kanıtıdır. İletişim Türkçe yürür.
 
 ## Yetki ve hiyerarşi
 
-| Sıra | Rol | Karar ve sorumluluk |
+| Seviye | Rol | Yetki ve sınır |
 |---|---|---|
-| Proje sahibi | Kullanıcı | Projenin hedefini ve dış sistemlerde yapılabilecek işlemleri belirler. |
-| 1 | Codex, baş mühendis | Ajanlar arasındaki son teknik karar merciidir. Mimarinin, görev kapsamlarının, plan revizyonlarının, dosya sahipliğinin, test kabulünün ve entegrasyonun onayını verir. Onayı geri çekebilir. |
-| 2 | Antigravity, uygulama koordinatörü | Baş mühendisin görevlerini uygular veya onay kapsamındaki alt ajanlara dağıtır. Planları birleştirir, kilitleri denetler, teslimi ve test kanıtını inceler, uyuşmazlıkları baş mühendise taşır. |
-| 3 | `opencode`, alt uygulama ajanı | Antigravity’nin verdiği ve baş mühendisçe onaylanmış dosya kapsamı üzerinde çalışır. Ara kararları Antigravity’ye iletir. Kapsamı genişletemez, başkasının kilidini devralamaz veya kendi teslimini kabul edemez. |
+| 0 | Proje sahibi | Hedefler, öncelikler, rol değişiklikleri, büyük mimari kararlar, güvenlik politikası, donanım, önemli bağımlılıklar, geri alınması zor işlemler, açık yüksek risk kabulü, korunan dala entegrasyon/merge ve ayrıca main push izni. |
+| 1 | Codex | Baş mimar, genel koordinatör ve entegrasyon sorumlusu. Arayüzleri, görev sırasını ve dosya sahipliğini belirler. Ajanlar arasında plan onayı, iptali ve son teknik kabul yalnız ona aittir. Entegrasyonu hazırlar, sahibinin izniyle uygular. |
+| 2 | Antigravity | OpenCode görev yöneticisi, kalite sorumlusu ve bağımsız reviewer. Sözleşmeyi hazırlar, alt adımlara böler, ilerlemeyi ve kilitleri izler, teslimi reddedebilir. Kapsam genişletemez. İstisnai olarak kod yazarsa önceden atanmış başka bir reviewer gerçek diff’i inceler. |
+| 3 | OpenCode (`opencode`) | Atanan geliştirme, debugging, test, onaylı refactoring ve bulgu düzeltmeleri. Tasarım, güvenlik politikası, kapsam ve korunan dal değişikliğine kendi başına karar veremez. |
 
-Baş mühendis başka bir ajanla doğrudan teknik görüşebilir. Görev ve dosya sahipliği değişikliklerini Antigravity ve kayıt üzerinden görünür tutar. Antigravity, baş mühendis adına onay veremez. Proje sahibinin talimatı üst yetkidir. Çelişki varsa uygulama durur ve baş mühendise yazılı olarak iletilir.
+Görev akışı **proje sahibi → Codex → Antigravity → opencode**. Teslim ters yönde ilerler. Güvenlik, veri kaybı veya kritik mimari riskte iş durur. Beklemeden ulaşılabilen üst mercilere bildir, Antigravity’yi kayda dahil et. Bu istisna uygulama izni vermez. Mimari uyuşmazlığı Codex çözer, karşı görüş ve açık bulgular korunur. Kritik kararlar proje sahibine gider.
 
-## İş akışı ve kayıtlar
+## Görev ve iletişim
 
-1. **Okuma teyidi.** Her ajan `AGENTS.md`, bu dosya, mimari plan ve kendi görev handoff’unu okur. Her ajan kendi [teyit dosyasını](ACKNOWLEDGEMENTS.md) yazar. Antigravity, teyit SHA’sını ve protokol revizyonunu [durum kaydı](STATUS.md) üzerinden baş mühendise iletir. Teyit, rol ve kuralları kabul ettiğini gösterir. İş onayı ayrı kayıttır.
-2. **Plan taslağı.** Antigravity her iş için [plan şablonunu](templates/PLAN.md) doldurur. Görev kimliği, plan revizyonu, kaynak commit/diff, uygulanacak dosya listesi, bağımlılıklar, kabul testleri ve geri dönüş planı bulunur. `DRAFT` veya `IN_REVIEW` iken yalnızca plan hazırlığı ve salt okunur inceleme yapılır. Koordinasyon belgelerindeki taslak/teyit kayıtları, uygulama yetkisi oluşturmaz.
-3. **Baş mühendis onayı.** Baş mühendis `APPROVED`, `CHANGES_REQUESTED` veya `REJECTED` kararı yazar. Onay, görev kimliğine, plan revizyonuna, atanmış ajana, dosya listesine ve izin verilen eylemlere bağlanır. Sözlü niyet, sessizlik, geçmiş bir plan veya bir build’in geçmesi onay yerine geçmez. Kararın kaynağı baş mühendisin mesajı ve kayıt bağlantısıdır.
-4. **Uygulama.** Antigravity, görev durumunu `IN_PROGRESS` yapmadan önce onayı ve kilitleri kontrol eder. Ajan yalnızca ayrılmış dosyaları düzenler. Kapsam değişikliği, başka ajanın farklı diff’i veya kilit çakışması görüldüğünde `BLOCKED` kaydedilir ve çalışma durur. Revizyon veya sahip değiştiğinde yeni onay gerekir.
-5. **Teslim.** Ajan [handoff şablonunu](templates/HANDOFF.md) kullanır ve işi `READY_FOR_REVIEW` olarak devreder. Kaydedilmiş diff/commit, test çıktısı ve eksik kanıtlar belirtilir. Teslim, ajanın kendi uzak branch’i ve tam commit SHA’sına bağlanır. Dosya kilidi baş mühendisin devir veya bırakma kararıyla kapatılır. Antigravity ön incelemeyi yapar. Baş mühendis `ACCEPTED` veya `CHANGES_REQUESTED` kararını verir.
-6. **Entegrasyon.** Birden fazla dosya sahibi olan bir değişiklikte API veya şema sözleşmesi önce onaylanır. Worktree ve hedef commit doğrulanır. Entegrasyon için dosya kilitleri baş mühendis tarafından yeniden belirlenir. Branch yetkileri aşağıdaki bölüme göre uygulanır. Canlı değişiklik yetkisi görev planında ayrıca bulunmalıdır.
+1. **BACKLOG** — Codex [durum kaydında](STATUS.md) sıra ve bağımlılıkları yönetir. Antigravity ve OpenCode önce [okuma teyidini](ACKNOWLEDGEMENTS.md) verir. Codex kendi kararını STATUS kaydında belirtir. Antigravity [planı](templates/PLAN.md) kendi dalında `DRAFT` veya `IN_REVIEW` olarak sunar. Bu aşamada yalnız okuma, açıkça izinli koordinasyon kayıtları ve soru iletimi serbesttir.
+2. **READY** — Codex [kararını](templates/DECISION.md) görev, plan SHA/revizyonu, ürün tabanı, uygulayıcı, worktree, dosyalar ve eylemlere bağlar. Yalnız `APPROVED` ve gerekiyorsa proje sahibi kararı geçiş sağlar. Eksik sözleşme, sessizlik veya önceki onay yetmez.
+3. **IN PROGRESS** — Antigravity işi atar, uygulayıcı tüm yolları kilitler ve sahipliği doğrular. Ortak API önce kararlaştırılır. Bağımlı işler sırayla yürür. Sahip, kapsam, taban veya plan değişirse yeni karar beklenir. Çakışma, onay eksikliği veya güvensiz durumda `BLOCKED` kaydıyla diff ve kilitler korunur.
+4. **REVIEW** — Uygulayıcı [teslimi](templates/HANDOFF.md) kanıtlarla kaydeder. Antigravity gerçek base..teslim diff’ini inceler, uygulanabilir testleri bağımsız tekrarlar, `APPROVED`, `CHANGES REQUESTED` veya `BLOCKED` raporu verir. Bu rapor plan onayı değildir. Onaylı kapsam içindeki düzeltmeler Antigravity üzerinden geri gönderilir ve yeniden incelenir. Yeni ürün SHA’sı önceki review’u geçersiz kılar.
+5. **DONE** — Codex doğrulanmış revizyon için `ACCEPTED` kaydı verir. Teknik kabul otomatik merge, push, OTA veya deploy başlatmaz. Kilitler Codex’in yazılı devir/bırakma kararıyla sahipleri tarafından kapatılır.
 
-Her görev için kayıtlar `docs/coordination/tasks/<görev-kimliği>/` altında tutulur. Dosya adları `PLAN.md`, `DECISION.md`, `HANDOFF-01.md`, `HANDOFF-02.md` şeklindedir. Aynı dosyadaki plan güncellenirse önceki revizyon ve değişiklik özeti belirtilir. Plan, karar ve handoff farklı belge türleridir.
+### Kayıtların yeri
+
+Her oturum başında, devirde ve işlemden hemen önce `git ls-remote --heads origin` ile ilgili ref’leri kontrol et. Gereken ref’i fetch et, `git show <tam-SHA>:<yol>` ve `git diff <taban> <teslim>` ile içeriği doğrula. Yerel kopyayı güncellemek için başka ajanın checkout’unu değiştirme. Beklenmeyen farkta dur. Branch’e push bildirimin okunduğunu kanıtlamaz. Otomatik uyandırma varsayılmaz.
+
+- Codex, `codex/agent-governance` üzerinde STATUS ve `docs/coordination/tasks/<ID>/DECISION.md` yazar. Protokol için yayımlanan revizyon SHA’sı sabitlenir. Yeni durum/karar commit’lerini ayrıca kontrol et.
+- Antigravity kendi plan dalında aynı görev dizininde `PLAN.md` ve `REVIEW-<no>.md` yazar. Plan revizyonları önceki SHA ve değişiklik özetini içerir. OpenCode kendi dalında `HANDOFF-<no>.md` yazar. Her gönderen yalnız kendi kaydını kilitleyip yazar. Ürün ve koordinasyon commit’leri ayrı tutulur. Raporda ürün SHA’sını, teslim iletisinde ayrıca rapor SHA’sını belirt.
+- Alıcı kendi dalından görev, revizyon, sıra ve okunan SHA ile ACK döner. Antigravity teyitleri izler. Gönderim, okunma, teknik kabul ve yayın bağımsız olaylardır. Kanıt yoksa beklemede kalır.
+
+## Kalite ve entegrasyon
+
+Sırayla kapsam ve diff, hedef build ve yeni uyarılar, unit/integration/regression testleri, statik analiz/bağımlılık/secret kontrolü, bağımsız review, Codex mimari kontrolü ve gereken proje sahibi onayı uygulanır. Her kontrol için `PASS`, `FAIL`, `NOT RUN`, `BLOCKED` veya `HARDWARE UNVERIFIED` ile komut, SHA ve kanıt/gerekçe yazılır. Build fiziksel doğrulama sağlamaz.
+
+Reviewer doğruluk, hata yolları, modül sınırları, geriye uyumluluk, okunabilirlik, auth, GPIO, timing, blocking, bellek, concurrency, watchdog ve güvenli toparlanmayı değerlendirir. Her bulguya `CRITICAL/HIGH/MEDIUM/LOW`, dosya-satır, kanıt, etki, çözüm ve regresyon testi ekler. Açık CRITICAL veya HIGH entegrasyonu durdurur. İstisna yalnız proje sahibinin somut riske ilişkin açık kararıyla mümkündür. Diğer onaylar yine gerekir.
+
+Codex incelenen SHA’yı, sonradan gelen commit’leri, kanıtları, ortak arayüzleri, hedef ref’i, çakışmaları ve izinleri doğrular. Ürün tabanı main’den ilerideyse bağımlılıkları ve yalnız ürün içeren aday diff’i ayrıca inceletir. Temiz aday farklıysa yeniden test ve review gerekir. Yerel main ile origin/main eşit tutulur. Hazırlık izole Codex dalında yapılır. İzinli entegrasyon ve push arasında fark varsa açıkça raporlanır.
 
 ## Branch, commit ve push yetkileri
 
@@ -31,8 +44,8 @@ Her görev için kayıtlar `docs/coordination/tasks/<görev-kimliği>/` altında
 | Kendi branch’inde çalışma | Atanmış ajan | Her uygulama ajanına ayrı Git branch ve worktree verilir. Önerilen ad `agent/<ajan-kimliği>/<görev-kimliği>`. Mevcut branch adı korunabilir. Görev kaydında sahip, kaynak commit, worktree ve uzak ref belirtilir. |
 | Kendi branch’inde commit ve push | Branch sahibi | Onaylı görev kapsamındaki yerel commit ve kendi uzak branch’ine push serbesttir. Her commit veya push için ayrı onay aranmaz. Ajan, teslimde tam SHA ve test durumunu kaydeder. |
 | Başka ajanın branch’ine yazma | Branch sahibi | İnceleme için fetch ve diff yapılabilir. Düzenleme, commit ve push sahibine aittir. Sahip değişirse baş mühendis kararı ve handoff gerekir. |
-| `main` üzerinde commit ve entegrasyon | Yalnız Codex | İncelenmiş görev branch’ini onaylı SHA üzerinden entegre eder. Entegrasyon ayrı bir Codex checkout/worktree’sinde yapılır. |
-| `main` push | Proje sahibinin seçtiği herhangi bir ajan | Proje sahibinin açık onayı gerekir. Gönderici, kaynak SHA ve hedef `origin/main` karar kaydında belirtilir. Push öncesi SHA ve uzak uç doğrulanır. Beklenmeyen uzak değişiklik veya SHA uyuşmazlığında işlem durur. Gönderici `main` üzerinde yeni commit oluşturamaz. |
+| `main` üzerinde commit ve entegrasyon | Yalnız Codex | Proje sahibinin ayrı entegrasyon/merge izninden sonra incelenmiş ürün değişikliğini onaylı SHA üzerinden entegre eder. Entegrasyon ayrı bir Codex checkout/worktree’sinde yapılır. |
+| `main` push | Proje sahibinin seçtiği herhangi bir ajan | Proje sahibinin açık onayı gerekir. Gönderici, kaynak SHA ve hedef `origin/main` karar kaydında belirtilir. Push öncesi SHA ve uzak uç doğrulanır. Beklenmeyen uzak değişiklik veya SHA uyuşmazlığında işlem durur. Push yetkisi yeni commit oluşturma yetkisi vermez. Sonrasında yerel ve uzak SHA tekrar karşılaştırılır. |
 
 Görev onayı ve dosya kilidi branch izolasyonuyla birlikte uygulanır. Ayrı branch’ler dosya kapsamı çakışmasına izin vermez. Kendi branch’ine push izni canlı Firebase, OTA veya fiziksel çalışma yetkisi vermez. Bu politika repo içi bir çalışma sözleşmesidir. GitHub branch protection ayrı olarak yönetilir.
 
@@ -40,13 +53,13 @@ Görev onayı ve dosya kilidi branch izolasyonuyla birlikte uygulanır. Ayrı br
 
 Kilitler Git’in ortak dizinindeki yerel kayıt dosyasında tutulur. Aynı yerel depoya bağlı Git worktree’leri tek kayıt kullanır. Ayrı klonlar veya başka makineler bu kaydı otomatik paylaşmaz. Böyle bir durumda Antigravity tüm uygulama ajanlarını aynı ortak Git dizinine bağlar. Ayrı çalışma ortamı gerekiyorsa dosya kapsamını baş mühendis merkezi görev kaydında münhasır olarak ayırır ve dağıtım yapmadan önce iki taraftan teyit alır.
 
-Örnek kullanım
+Ürün tabanında araç yoksa aynı ortak Git dizinine bağlı ürün worktree kökünden, doğrulanmış koordinasyon checkout’undaki scripti mutlak yoluyla çalıştır. Aracı ürün branch’ine kopyalama. Aşağıdaki örnek yalnızca kullanım biçimini gösterir.
 
 ```bash
 python3 scripts/agent_lock.py list
-python3 scripts/agent_lock.py acquire --agent antigravity/fw-01 --task SS-P0-01 --revision 2 FIRMWARE/Platform.IO/src/lock_real.cpp FIRMWARE/Platform.IO/include/lock.h
-python3 scripts/agent_lock.py check --agent antigravity/fw-01 --task SS-P0-01 --revision 2 FIRMWARE/Platform.IO/src/lock_real.cpp
-python3 scripts/agent_lock.py release --agent antigravity/fw-01 --task SS-P0-01 --revision 2 FIRMWARE/Platform.IO/src/lock_real.cpp FIRMWARE/Platform.IO/include/lock.h
+python3 scripts/agent_lock.py acquire --agent opencode --task ORNEK --revision 1 FIRMWARE/Platform.IO/src/lock_real.cpp FIRMWARE/Platform.IO/include/lock.h
+python3 scripts/agent_lock.py check --agent opencode --task ORNEK --revision 1 FIRMWARE/Platform.IO/src/lock_real.cpp
+python3 scripts/agent_lock.py release --agent opencode --task ORNEK --revision 1 FIRMWARE/Platform.IO/src/lock_real.cpp FIRMWARE/Platform.IO/include/lock.h
 ```
 
 - Yol repo köküne göre tekil dosya yoludur. Tüm kapsam bir komutta ayrılır. Bir dosyada çakışma varsa hiçbir kilit alınmaz. Yeni ve silinecek dosyalar da kapsama dahildir.
