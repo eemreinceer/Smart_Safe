@@ -21,3 +21,7 @@ Codex, Antigravity HANDOFF-02 (`7df312ec559cb6f7fd10570f45c9ffbb0cd93055`) ve Op
 - Antigravity yönetiminde OpenCode, faa3d4b ürün tabanında salt okunur çağrı sahipliği ve mevcut dashboard regresyonunu şimdi doğrular. Testi geçici temiz bir çıkarımda çalıştırıp tam komut, sonuç ve eksikleri Antigravity’ye iletir. Mevcut test matrisini rev 3 incelemesinde kullanır. Rev 2 için istenen 11 ürün dosyasına yazma izni verilmedi; sonraki uygulama kararı incelenmiş rev 3 SHA ve dosya kapsamına bağlanır. SS-HW-01 saha ve yük ölçümü ayrı kalır.
 
 Kapanan onboarding teyitleri ve düzeltme geçmişi [897d6d5 durum kaydında](https://github.com/eemreinceer/Smart_Safe/blob/897d6d55e5f65a54fd705a9e1ac469b3c4a79712/docs/coordination/STATUS.md).
+
+## Sonraki beş görevde token gözlemi
+
+Başlangıç 0/5. Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
