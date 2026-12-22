@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Run dashboard state unit tests
         run: node tests/dashboard-state.test.cjs
       - name: Test RTDB security rules (unlock, alarm, ota, logs, status, cards) in emulator
