@@ -23,11 +23,28 @@ Görev akışı **proje sahibi → Codex → Antigravity → opencode**. Teslim 
 
 ### Kayıtların yeri
 
-Her oturum başında, devirde ve işlemden hemen önce `git ls-remote --heads origin` ile ilgili ref’leri kontrol et. Gereken ref’i fetch et, `git show <tam-SHA>:<yol>` ve `git diff <taban> <teslim>` ile içeriği doğrula. Yerel kopyayı güncellemek için başka ajanın checkout’unu değiştirme. Beklenmeyen farkta dur. Branch’e push bildirimin okunduğunu kanıtlamaz. Otomatik uyandırma varsayılmaz.
+Her oturum başında, devirde ve işlemden hemen önce `git ls-remote --heads origin <ilgili-ref>…` ile ilgili ref’leri kontrol et. Gereken ref’i fetch et, `git show <tam-SHA>:<yol>` ve `git diff <taban> <teslim>` ile içeriği doğrula. Yerel kopyayı güncellemek için başka ajanın checkout’unu değiştirme. Beklenmeyen farkta dur. Branch’e push bildirimin okunduğunu kanıtlamaz. Otomatik uyandırma varsayılmaz.
 
 - Codex, `codex/agent-governance` üzerinde STATUS ve `docs/coordination/tasks/<ID>/DECISION.md` yazar. Protokol için yayımlanan revizyon SHA’sı sabitlenir. Yeni durum/karar commit’lerini ayrıca kontrol et.
 - Antigravity kendi plan dalında aynı görev dizininde `PLAN.md` ve `REVIEW-<no>.md` yazar. Plan revizyonları önceki SHA ve değişiklik özetini içerir. OpenCode kendi dalında `HANDOFF-<no>.md` yazar. Her gönderen yalnız kendi kaydını kilitleyip yazar. Ürün ve koordinasyon commit’leri ayrı tutulur. Raporda ürün SHA’sını, teslim iletisinde ayrıca rapor SHA’sını belirt.
 - Alıcı kendi dalından görev, revizyon, sıra ve okunan SHA ile ACK döner. Antigravity teyitleri izler. Gönderim, okunma, teknik kabul ve yayın bağımsız olaylardır. Kanıt yoksa beklemede kalır.
+
+## Bağlam ve kanıt
+
+Öncelik sırası güvenlik ve teknik doğruluk, yazılım kalitesi ve mimari bütünlük, repo hijyeni, ardından token verimliliğidir. Nihai karar Emre’ye aittir.
+
+| Aranan bilgi | Kaynak |
+|---|---|
+| Sistem mimarisi ve arayüzler | [ARCHITECTURE.md](ARCHITECTURE.md). Göreve özel mimari karar ve yetki için ilgili DECISION.md. |
+| Aktif görev, sahip, durum ve engel | [STATUS.md](STATUS.md). Tamamlanan satırı aktif listeden çıkar. Geçmiş kararın SHA’sını koru. |
+| Amaç, kapsam ve kabul kriterleri | Görev sahibinin dalındaki PLAN.md ve aynı revizyonun Codex kararı. |
+| Yapılan iş ve bağımsız doğrulama | Uygulayıcının HANDOFF kaydı ve reviewer’ın aynı ürün SHA’sına bağlı REVIEW kaydı. |
+
+- Oturumu aktif görev satırı ve ilgili SHA ile aç. Son teyitten beri değişen kural veya kanıtı incele. Tüm sohbeti, kapanmış görevleri veya tüm repo ağacını aktarma. Kayıtlar çelişirse yetkili kaynağı ve kapsamı doğrula.
+- Önce ilgili yol ve fonksiyonları belirle. İncelemeyi taban–teslim diff’i ve etkilenen çağrı yerlerinden yürüt. Uzun dosyalarda yalnız gerekli bölümü oku. Build, cache, binary, dependency ve generated içeriklerine ancak bir kriter veya hatanın tanısı gerektirirse gir.
+- Basit işte amaç, kapsam ve başarı kriterini kısa yaz. İlişkili küçük işlemleri grupla. Aynı başarısız işlemi yeniden çalıştırmadan önce nedeni veya değişen koşulu belirle. En dar ilgili testle başla, risk ve mevcut zorunlu kontroller kadar genişlet. Başarı kriterleri ve gerekli teslim tamamlanınca dur.
+- Rutin uygulamayı Antigravity üzerinden OpenCode’a yönlendir. Ek ajanı yalnız ayrı uzmanlık veya bağımsız inceleme gerektiren işte kullan. Antigravity gerçek diff’i ve uygulanabilir testleri bağımsız inceler. Codex aynı SHA için doğrulanmış rutin çalışmayı tekrarlamadan mimari, bağımlılık, kanıt ve yetki kontrolünü yapar. Kritik güvenlik, timing, veri kaybı, çelişkili veya eksik kanıtta ilgili yolu bağımsız doğrular. Yeni ürün SHA’sı yeniden inceleme gerektirir.
+- Türkçe ve kısa raporla. Çıktıda komut, sonuç, ilgili hata satırı ve kanıt referansı yeterlidir. Gözlemi varsayımdan ayır. Aynı bilgiyi ikinci bir belgeye kopyalamak yerine SHA, yol veya diff’e bağla. Belirsizlik ve kritik riskleri açık bırakma.
 
 ## Kalite ve entegrasyon
 

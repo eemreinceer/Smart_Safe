@@ -1,6 +1,6 @@
 # Handoff
 
-- Görev kimliği, plan revizyonu ve teslim sıra numarası
+- Görev kimliği, tek cümleyle amaç, plan revizyonu ve teslim sıra numarası
 - Gönderen, alıcı ve Antigravity koordinatörü
 - Tarih, durum ve baş mühendis karar kaydı
 - Başlangıç commit’i, ajan branch’i, worktree, uzak ref ve teslim edilen tam commit SHA’sı veya diff
@@ -8,9 +8,11 @@
 - Yapılan işler ve plan dışı gözlemler
 - Test komutları, sonuçlar ve doğrulama kanıtları
 - Test edilmemiş davranışlar, riskler ve kalan kararlar
-- Kalan işin sahibi ve bağımlılığı
+- Sıradaki gerekli işlem, sahibi ve bağımlılığı
 - Entegrasyon veya geri dönüş adımları
 - Alıcı teyidi `ACK <görev> rev=<revizyon> handoff=<sıra>`
+
+Aynı SHA ve ortamı rapor başında bir kez belirt. Tekrarlanan ayrıntılar için plan, karar veya test kaydına referans ver. İlgili hata satırı ve sonucu koru.
 
 Teyit, yalnızca alındığını ve okunduğunu gösterir. Baş mühendis kabul kararı ayrı kaydedilir.
 
