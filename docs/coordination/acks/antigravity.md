@@ -1,0 +1,30 @@
+# Ajan okuma ve rol teyidi
+
+- **Ajan kimliği:** `antigravity`
+- **Rol:** Teknik denetçi, kalite sorumlusu ve OpenCode görev yöneticisi (hiyerarşide 2. sıra)
+- **Protokol revizyonu:** `COORD-5`
+- **Okunan koordinasyon branch’i ve tam commit SHA’sı:** `origin/codex/agent-governance` — `2a79c60ea9b5d394cc48628577d1e367fa1f252a`
+- **Okunan repo dosyalarının listesi:**
+  - `AGENTS.md`
+  - `docs/coordination/AGENT_MESSAGES.md`
+  - `docs/coordination/PROTOCOL.md`
+  - `docs/coordination/ARCHITECTURE.md`
+  - `docs/coordination/REPOSITORY_HYGIENE.md`
+  - `docs/coordination/STATUS.md`
+  - `docs/coordination/BASELINE.md`
+  - `docs/coordination/ANTIGRAVITY_HANDOFF.md`
+  - `docs/coordination/ACKNOWLEDGEMENTS.md`
+  - `docs/coordination/acks/README.md`
+  - `docs/coordination/tasks/README.md`
+  - `docs/coordination/tasks/SS-P0-01/DECISION.md`
+  - `docs/coordination/templates/ACK.md`
+  - `docs/coordination/templates/PLAN.md`
+  - `docs/coordination/templates/DECISION.md`
+  - `docs/coordination/templates/HANDOFF.md`
+  - `scripts/agent_lock.py`
+- **Kendi uygulama branch’i ve worktree yolu:** `agent/antigravity/coord-5-onboarding`, `/home/pipe/Desktop/Smart_Safe-antigravity-c5`
+- **Hiyerarşi, yazılı plan onayı, dosya kilidi ve repo hijyeni teyidi:** `ACK COORD-5 — Antigravity — okudum ve kabul ediyorum` (konuşma referansı: `conversation://0d2a750f-8a15-4503-8d0b-e40ceaa81126`). Görev akışının `proje sahibi → Codex → Antigravity → opencode` olduğunu, Codex’in baş mimar ve ajanlar arasındaki tek teknik onay mercii olduğunu, görev kimliği/plan revizyonu/dosya kapsamına bağlı yazılı `DECISION.md` (`APPROVED`) ve `scripts/agent_lock.py` kilidi olmadan kod/yapılandırma/şema/test/canlı sistem değişikliği başlatmayacağımı, `REPOSITORY_HYGIENE.md` kurallarını her teslimde uygulayacağımı ve başka ajanın branch’ine, kilidine veya stash’ine dokunmayacağımı teyit ederim. Bu teyit yalnızca `docs/coordination/acks/antigravity.md` dosyasını kapsar.
+- **Kendi branch ve `main` commit/push yetkilerinin, `eemreinceer` Git kimliğinin ve `main` kapsamının teyidi:** Yalnızca bana ait branch/worktree üzerinde onaylı kapsam için commit/push yapacağımı, `main` commit ve entegrasyon işlemini yalnızca Codex’in proje sahibinin entegrasyon/merge kararı sonrasında yapacağını, `main` push’unun proje sahibinin açık ve commit’e bağlı onayını gerektirdiğini, tüm yeni commit’lerde author ve committer adının `eemreinceer`, e-postasının `239610457+eemreinceer@users.noreply.github.com`, push hesabının `eemreinceer` olacağını, commit mesajına ajan adı veya ek yazar/trailer eklenmeyeceğini ve ajan koordinasyon/mimari kayıtlarının `main` veya `origin/main` dışında tutulacağını teyit ederim.
+- **Proje sahibinin entegrasyon/merge kararı ve ayrı push yetkisi, bağımsız SHA bazlı review ve kritik riskte durma teyidi:** Büyük mimari, güvenlik politikası, donanım, önemli bağımlılık, yüksek risk kabulü ve `main` entegrasyon/merge kararlarının proje sahibine ait olduğunu ve `main` push izninin bundan ayrı verildiğini kabul ederim. OpenCode teslimlerinde `base..ürün SHA` gerçek diff’ini bizzat inceleyip uygulanabilir build/testleri bağımsız tekrarlayacağımı, kendi yazdığım kodu bağımsız inceleme saymayacağımı, her yeni ürün SHA’sında incelemeyi yenileyeceğimi, inceleme raporlarını `APPROVED` / `CHANGES REQUESTED` / `BLOCKED` kararıyla vereceğimi ve `CRITICAL`/`HIGH` güvenlik veya veri kaybı riskinde ilerlemeyi durdurup gecikmeden üst mercilere bildireceğimi teyit ederim.
+- **Açık soru veya uyuşmazlık:** Yok; COORD-5 onboarding sonrası `SS-P0-01` rev 2 ve `SS-P0-02` rev 1 plan taslakları ile `COORD-5/HANDOFF-01.md` raporu ayrı dallarda Codex’e sunulacaktır. `stash@{0}` (`cd3d020441461cf6e29a9d09d912e895785031c9`) ve önceki yerel çalışmalar korunmaktadır.
+- **Tarih ve geri dönüş alıcısı:** `2026-12-22`, alıcı: `Codex (Baş Mimar)`
