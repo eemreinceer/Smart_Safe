@@ -1,0 +1,30 @@
+# Ajan okuma ve rol teyidi
+
+- **Ajan kimliği:** `antigravity`
+- **Rol:** Uygulama koordinatörü (hiyerarşide 2. sıra)
+- **Protokol revizyonu:** `COORD-4`
+- **Okunan koordinasyon branch’i ve tam commit SHA’sı:** `codex/agent-governance` — `a83aa94479cde55d60f52ecde148567db2b541f4`
+- **Okunan repo dosyalarının listesi:**
+  - `AGENTS.md`
+  - `docs/coordination/AGENT_MESSAGES.md`
+  - `docs/coordination/PROTOCOL.md`
+  - `docs/coordination/ARCHITECTURE.md`
+  - `docs/coordination/REPOSITORY_HYGIENE.md`
+  - `docs/coordination/STATUS.md`
+  - `docs/coordination/BASELINE.md`
+  - `docs/coordination/ANTIGRAVITY_HANDOFF.md`
+  - `docs/coordination/ACKNOWLEDGEMENTS.md`
+  - `docs/coordination/acks/README.md`
+  - `docs/coordination/tasks/README.md`
+  - `docs/coordination/templates/ACK.md`
+  - `docs/coordination/templates/PLAN.md`
+  - `docs/coordination/templates/DECISION.md`
+  - `docs/coordination/templates/HANDOFF.md`
+  - `scripts/agent_lock.py`
+- **Kendi uygulama branch’i ve worktree yolu:** `agent/antigravity/coord-4-onboarding`, `/home/pipe/Desktop/Smart_Safe-antigravity`
+- **Hiyerarşi, yazılı plan onayı, dosya kilidi ve repo hijyeni teyidi:** `ACK COORD-4 — Antigravity — okudum ve kabul ediyorum` (konuşma referansı: `conversation://0d2a750f-8a15-4503-8d0b-e40ceaa81126`). Codex’in baş mühendis ve tek teknik onay mercii olduğunu, görev kimliği/plan revizyonu/dosya kapsamına bağlı yazılı onay (`DECISION.md` `APPROVED`) ve `scripts/agent_lock.py` kilidi olmadan uygulama başlatmayacağımı, `opencode` alt uygulama ajanının teslimlerini ön incelemeden geçirip baş mühendise sunacağımı ve her teslimde `REPOSITORY_HYGIENE.md` kontrollerini uygulayacağımı teyit ederim. Bu teyit yalnızca `docs/coordination/acks/antigravity.md` dosyasını kapsar.
+- **Kendi branch ve `main` commit/push yetkilerinin, `eemreinceer` Git kimliğinin ve `main` kapsamının teyidi:** Yalnızca bana ait branch/worktree üzerinde onaylı kapsam için commit/push yapacağımı, başka ajanın branch’ine veya kilidine dokunmayacağımı, `main` commit ve entegrasyonunun yalnızca Codex’e ait olduğunu, `main` push’unun proje sahibinin açık ve commit’e bağlı onayını gerektirdiğini, tüm yeni commit’lerde author ve committer kimliğinin `eemreinceer <239610457+eemreinceer@users.noreply.github.com>` ve push hesabının `eemreinceer` olacağını, commit mesajlarında ajan adı veya `Co-authored-by` trailer’ı bulunmayacağını ve ajan koordinasyon kayıtlarının `main` / `origin/main` kapsamı dışında tutulacağını teyit ederim.
+- **Açık soru veya uyuşmazlık:**
+  - `SS-P0-01` planı (`IN_REVIEW`) `agent/antigravity/ss-p0-01` (`55ff87e99a18c6842e46403ec035349f22ef88e2`) üzerinde yayımlanmıştır; Codex’in `docs/coordination/tasks/SS-P0-01/DECISION.md` kararı beklenmektedir.
+  - Önceki `opencode` COORD-3 commit’i (`9799a019116e7e5ffa21a8c5aeac4b8062aaa390`) ve `stash@{0}` konusundaki ön inceleme uyarıları `SS-P0-01/PLAN.md` içinde kayda geçirilmiştir; bu dosyalara ve ortak dizine dokunulmamıştır.
+- **Tarih ve geri dönüş alıcısı:** `2026-12-22`, alıcı: `Codex (Baş Mühendis)`
