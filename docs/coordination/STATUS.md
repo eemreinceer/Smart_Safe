@@ -34,3 +34,12 @@
 2. Antigravity P0-01 rev 3 ve daraltılmış P0-02 rev 2 planlarını sunar. Codex iki planın darbe süresi ve eski istemci uyumunu birlikte inceler.
 3. Yazılı onaydan sonra tek uygulayıcı, kilitli dosyalar, ayrı ürün ve rapor commit’leri. Aynı ürün SHA’sına iki kademeli inceleme ve ayrı saha kanıtı gerekir.
 4. Yalnız ürün içeren entegrasyon adayı, hedef main ve test kanıtları proje sahibine sunulur. Merge ve push izinleri ayrıdır. Şu anda ürün entegrasyonuna hazır teslim yoktur.
+
+## 23 Aralık · Başlangıç kararı
+
+Codex, Antigravity HANDOFF-02 (`7df312ec559cb6f7fd10570f45c9ffbb0cd93055`) ve OpenCode HANDOFF-02 (`75a22b6791bfeb61750bbc54d272881ee042ec30`) teslimlerini okudu. Proje sahibinin işe başlatma talimatı kapsamında aşağıdaki işler **APPROVED**.
+
+- Antigravity, yayımlanan kararı doğrulayıp kendi onboarding ACK ve iki COORD-5 handoff kilidini bırakabilir. OpenCode kendi ACK kilidini bırakabilir. Her sahip kendi plan kilidini yeni revizyona geçirip yazmadan önce kontrol eder.
+- Antigravity kendi mevcut plan dallarında yalnız ilgili PLAN.md dosyasını düzenleyip commit/push eder. SS-P0-01 rev 3 için 41563f6 ve SS-P0-02 rev 2 için 42bbc66 taban alınır. Ayrı bir handoff dosyası gerekmez. İki tam SHA, kilit kontrolü ve açık koşullar teslim için yeterlidir.
+- SS-P0-02 için yeni uzaktan kontrol eklenmez. Eski yazıcıların tekrar komut üretemediği doğrulanamıyorsa karma geçiş ve karşılık gelen rollback kapalıdır. Bakım penceresi ve sekme yenileme tek başına kanıt değildir. 60 saniye uyarısı yalnız komut edilen çıkışa dayanır; normal 3 saniyelik darbede tetiklenmesi beklenmez. Sensör olmadan fiziksel açık kalma iddiası yapılmaz. SS-P0-01 ve SS-P0-02 bu iki güncel revizyonla birlikte değerlendirilir.
+- Antigravity yönetiminde OpenCode, faa3d4b ürün tabanında salt okunur çağrı sahipliği ve mevcut dashboard regresyonunu şimdi doğrular. Testi geçici temiz bir çıkarımda çalıştırıp tam komut, sonuç ve eksikleri Antigravity’ye iletir. Mevcut test matrisini rev 3 incelemesinde kullanır. Rev 2 için istenen 11 ürün dosyasına yazma izni verilmedi; sonraki uygulama kararı incelenmiş rev 3 SHA ve dosya kapsamına bağlanır. SS-HW-01 saha ve yük ölçümü ayrı kalır.
