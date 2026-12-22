@@ -22,6 +22,10 @@ Codex, Antigravity HANDOFF-02 (`7df312ec559cb6f7fd10570f45c9ffbb0cd93055`) ve Op
 
 Kapanan onboarding teyitleri ve düzeltme geçmişi [897d6d5 durum kaydında](https://github.com/eemreinceer/Smart_Safe/blob/897d6d55e5f65a54fd705a9e1ac469b3c4a79712/docs/coordination/STATUS.md).
 
+## COORD-5 politika teyidi
+
+23 Aralık. Politika `602909d6349f4a1cd6d71ff59333ea983592722b`. Antigravity (`03c4f3c4-2c77-472c-9679-fcd96d6a4bc4`) ve OpenCode (`ses_d603191acffe3Q5c1WOIAgFLQf`) aynı tam SHA’yı ve test ortamı eşleşme koşulunu teyit etti. Önceki onboarding kabulü sırasıyla `577a7c4` ve `04663bc`. OpenCode eski dashboard PASS’ının eksik ortam kanıtıyla aktarılamayacağını doğruladı. Yanıtındaki STATUS satır numaraları hatalıdır; test kanıtı olarak kullanılmaz.
+
 ## Sonraki beş görevde token gözlemi
 
 Başlangıç 0/5. Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
