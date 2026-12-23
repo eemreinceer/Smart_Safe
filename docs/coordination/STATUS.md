@@ -6,7 +6,7 @@
 
 | ID | Durum | Sorumlu ve dal | Bağımlılık, inceleme ve engel |
 |---|---|---|---|
-| SS-P0-01 | CHANGES_REQUESTED | Antigravity · bağımsız reviewer Codex | [REVIEW-04](tasks/SS-P0-01/REVIEW-04.md). HANDOFF-04 alındı. Birincil timer’ın erken callback davranışı ve HANDOFF-05 bekleniyor. |
+| SS-P0-01 | CHANGES_REQUESTED | Antigravity · bağımsız reviewer Codex | [REVIEW-05](tasks/SS-P0-01/REVIEW-05.md). HANDOFF-05 alındı. Eski callback sınır düzeltmesi ve HANDOFF-06 bekleniyor. |
 | SS-P0-02 | WAITING | Antigravity | [Rev 2 ortak inceleme](tasks/SS-P0-02/DECISION.md). P0-01 teknik kabulü ve tam tabana bağlı uygulama kararı bekleniyor. |
 | SS-HW-01 | BACKLOG | Proje sahibi kararı, Codex hazırlığı · dal atanmadı | Darbe ve tekrar sınırı, ölçüm ve yük izni bekleniyor. |
 | SS-P1-01…04 | BACKLOG | Atama ve branch yok | [Paketler](ARCHITECTURE.md). Ortak dosya devri, risk ve test planları bekleniyor. |
