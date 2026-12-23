@@ -7,6 +7,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/timers.h"
 
+static constexpr uint32_t kMaxArmProgramDriftMs = 10U;
+
 static bool s_isLocked = true;
 static bool s_unlockInhibited = false;
 static bool s_arming = false;
@@ -106,7 +108,8 @@ bool unlockSafe()
         return false;
     }
 
-    const uint32_t elapsedBeforeProgram = static_cast<uint32_t>(millis() - armStartMs);
+    const uint32_t beforeProgramMs = millis();
+    const uint32_t elapsedBeforeProgram = static_cast<uint32_t>(beforeProgramMs - armStartMs);
     if (elapsedBeforeProgram >= SOLENOID_MAX_ON_MS) {
         portENTER_CRITICAL(&s_lockMux);
         s_arming = false;
@@ -134,10 +137,13 @@ bool unlockSafe()
     const bool inhibitNow = s_unlockInhibited;
     const bool armingStill = s_arming;
     const bool genMatch = (s_pulseGen == myGen);
-    const uint32_t armElapsed = static_cast<uint32_t>(millis() - armStartMs);
+    const uint32_t nowMs = millis();
+    const uint32_t armElapsed = static_cast<uint32_t>(nowMs - armStartMs);
+    const uint32_t programDriftMs = static_cast<uint32_t>(nowMs - beforeProgramMs);
     const bool budgetExhausted = (armElapsed >= SOLENOID_MAX_ON_MS);
+    const bool programDrifted = (programDriftMs > kMaxArmProgramDriftMs);
 
-    if (inhibitNow || !armingStill || !genMatch || budgetExhausted) {
+    if (inhibitNow || !armingStill || !genMatch || budgetExhausted || programDrifted) {
         // İptal kazanır (fail-closed)
         s_arming = false;
         digitalWrite(RELAY_PIN, LOW);

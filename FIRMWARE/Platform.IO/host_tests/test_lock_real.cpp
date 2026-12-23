@@ -309,6 +309,56 @@ static bool test_arm_delay_shorten_and_budget_exhausted() {
     ASSERT_TRUE(isSafeLocked());
     ASSERT_EQ(g_mock.timerStopCount, 1);
     ASSERT_FALSE(g_mock.mutexHeld);
+
+    // Subcase E (REVIEW-03 exact scenario): post-calc +200ms drift in onTimerResetHook
+    // must fail closed with zero HIGH writes and no serviceLock().
+    g_mock.reset();
+    initLock();
+    g_mock.currentMillis = 1000;
+    g_mock.onTimerResetHook = []() {
+        g_mock.currentMillis += 200;
+    };
+    ASSERT_FALSE(unlockSafe());
+    ASSERT_EQ(g_mock.countGpioWrites(RELAY_PIN, HIGH), 0);
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+    ASSERT_EQ(g_mock.timerStopCount, 1);
+    ASSERT_FALSE(g_mock.mutexHeld);
+
+    // Subcase F: just over drift bound (+11ms) -> fail closed with zero HIGH writes.
+    g_mock.reset();
+    initLock();
+    g_mock.currentMillis = 1000;
+    g_mock.onTimerResetHook = []() {
+        g_mock.currentMillis += 11;
+    };
+    ASSERT_FALSE(unlockSafe());
+    ASSERT_EQ(g_mock.countGpioWrites(RELAY_PIN, HIGH), 0);
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+    ASSERT_EQ(g_mock.timerStopCount, 1);
+    ASSERT_FALSE(g_mock.mutexHeld);
+
+    // Subcase G: within drift bound (+5ms) -> primary timer closes at t=4005 (<= 4050) without serviceLock().
+    g_mock.reset();
+    initLock();
+    g_mock.currentMillis = 1000;
+    g_mock.onTimerResetHook = []() {
+        g_mock.currentMillis += 5;
+    };
+    ASSERT_TRUE(unlockSafe());
+    ASSERT_EQ(g_mock.gpioWrites.back().pin, RELAY_PIN);
+    ASSERT_EQ(g_mock.gpioWrites.back().value, HIGH);
+    ASSERT_EQ(g_mock.gpioWrites.back().atMs, 1005);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4005);
+    ASSERT_TRUE(g_mock.timerDueAtMs <= 4050);
+    g_mock.currentMillis = 4004;
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+    g_mock.currentMillis = 4005;
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
     return true;
 }
 
