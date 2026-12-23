@@ -1,5 +1,13 @@
 # SS-P0-01 · Teknik inceleme kararları
 
+## Rev 3 · İstisnai uygulayıcı devri onaylandı
+
+Proje sahibinin talimatıyla bu düzeltmenin uygulayıcısı Antigravity, bağımsız reviewer’ı Codex’tir. Bu karar, önceki görev dağılımının yerini yalnız SS-P0-01 rev 3 düzeltmesi için alır. Plan `b39481c`, uygulama koşulları `98f536a` ve REVIEW-01 (`8cbc3fa`) için `b08e966` düzeltme kararı geçerlidir.
+
+- Antigravity, incelenmiş ürün commit’i `95102bd37666175733d4d37534c2a0ce6c865a85` üzerinden `agent/antigravity/ss-p0-01-impl` dalında, `/home/pipe/Desktop/Smart_Safe-antigravity-p0-01-impl` içinde çalışır. OpenCode’un `c33ce74` dalı ve sekiz dosyalık WIP’i yerinde korunur. Hatalı kök handoff’u bu tabanda yoktur.
+- Plan §4’teki 11 ürün kilidinin OpenCode’dan Antigravity’ye devri yetkilidir. Yazma öncesi 11 yol birlikte `--agent antigravity --task SS-P0-01 --revision 3` ile doğrulanır. Antigravity, ürün commit’inden sonra ayrı kilit ve commit ile `docs/coordination/tasks/SS-P0-01/HANDOFF-02.md` teslimini yapar.
+- Codex, `faa3d4b77ac543bbb4b9f40960de7757ce1c194c..yeni_ürün_SHA` diff’ini, REVIEW-01 bulgularını ve yeni SHA’ya bağlı test kanıtlarını bağımsız inceleyerek REVIEW-02 kararını verir. Kanıtın yeniden kullanımı için test, ortam, çözülmüş bağımlılıklar ve yapılandırma eşleşmelidir. SS-P0-02 ayrı başlangıç kararını bekler.
+
 ## Rev 3 · APPROVED · 23 Aralık 2026
 
 Plan `b39481c8bef13c5fdd713ec75b2b1c8bb1f0a86a`, ürün tabanı `faa3d4b77ac543bbb4b9f40960de7757ce1c194c`. Antigravity yönetiminde OpenCode, `agent/opencode/ss-p0-01` ve ayrı `Smart_Safe-opencode-p0-01` worktree’sinde yalnız plan §4’teki 11 yolu rev 3 adına birlikte kilitleyip doğrulayarak uygulamaya başlayabilir. Tek açma çağırıcısı tabanda doğrulandı. Timer işlemlerini seri yürüt, spinlock ile korunan alanları tüm okuyucularda aynı kilitle oku. Mutex oluşturma/alma hatasında HIGH üretme; callback/servis süre kontrolü ve LOW geçişi atomik olsun. Bu hata yollarını host testte göster.
