@@ -8,7 +8,7 @@
 #include "freertos/timers.h"
 
 static constexpr uint32_t kMaxArmProgramDriftMs = 10U;
-static constexpr uint32_t kTimerTickPhaseMarginMs = (portTICK_PERIOD_MS > 1U) ? (portTICK_PERIOD_MS + 1U) : 2U;
+static constexpr TickType_t kTimerTickPhaseMarginTicks = 1U;
 
 static bool s_isLocked = true;
 static bool s_unlockInhibited = false;
@@ -26,7 +26,7 @@ static void solenoidTimerCallback(TimerHandle_t xTimer)
     portENTER_CRITICAL(&s_lockMux);
     if (!s_isLocked) {
         const uint32_t elapsed = static_cast<uint32_t>(millis() - s_energizedAtMs);
-        if (elapsed >= (static_cast<uint32_t>(SOLENOID_MAX_ON_MS) - kTimerTickPhaseMarginMs)) {
+        if (elapsed >= SOLENOID_MAX_ON_MS) {
             digitalWrite(RELAY_PIN, LOW);
             s_isLocked = true;
             ++s_transitionSeq;
@@ -123,7 +123,7 @@ bool unlockSafe()
 
     const uint32_t remainingMs = static_cast<uint32_t>(SOLENOID_MAX_ON_MS) - elapsedBeforeProgram;
     const TickType_t remainingTicks = pdMS_TO_TICKS(remainingMs);
-    if (remainingTicks == 0 || xTimerChangePeriod(s_solenoidTimer, remainingTicks, pdMS_TO_TICKS(5)) != pdPASS) {
+    if (remainingTicks == 0 || xTimerChangePeriod(s_solenoidTimer, remainingTicks + kTimerTickPhaseMarginTicks, pdMS_TO_TICKS(5)) != pdPASS) {
         portENTER_CRITICAL(&s_lockMux);
         s_arming = false;
         digitalWrite(RELAY_PIN, LOW);

@@ -150,8 +150,8 @@ static bool test_timer_stop_failure_and_stale_callback() {
     ASSERT_TRUE(unlockSafe());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
     ASSERT_EQ(g_mock.timerProgrammedAtMs, 1000);
-    ASSERT_EQ(g_mock.timerPeriodMs, 3000);
-    ASSERT_EQ(g_mock.timerDueAtMs, 4000);
+    ASSERT_EQ(g_mock.timerPeriodMs, 3001);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4001);
 
     // Fire stale timer deadline from pulse 1 (t=3000): must NOT close pulse 2.
     g_mock.currentMillis = 3000;
@@ -159,14 +159,14 @@ static bool test_timer_stop_failure_and_stale_callback() {
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
     ASSERT_FALSE(isSafeLocked());
 
-    // Just before pulse 2 deadline (t=3999): primary timer not due yet, still HIGH.
-    g_mock.currentMillis = 3999;
+    // Just before pulse 2 deadline (t=4000): primary timer (+1 tick phase margin) not due yet, still HIGH.
+    g_mock.currentMillis = 4000;
     ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
     ASSERT_FALSE(isSafeLocked());
 
-    // Pulse 2 deadline (t=4000): primary timer closes to LOW without serviceLock().
-    g_mock.currentMillis = 4000;
+    // Pulse 2 deadline (t=4001): primary timer closes to LOW without serviceLock().
+    g_mock.currentMillis = 4001;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
@@ -253,31 +253,31 @@ static bool test_arm_delay_shorten_and_budget_exhausted() {
     };
     ASSERT_TRUE(unlockSafe());
     ASSERT_EQ(g_mock.timerProgrammedAtMs, 1200);
-    ASSERT_EQ(g_mock.timerPeriodMs, 2800);
-    ASSERT_EQ(g_mock.timerDueAtMs, 4000);
+    ASSERT_EQ(g_mock.timerPeriodMs, 2801);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4001);
     ASSERT_EQ(g_mock.gpioWrites.back().pin, RELAY_PIN);
     ASSERT_EQ(g_mock.gpioWrites.back().value, HIGH);
     ASSERT_EQ(g_mock.gpioWrites.back().atMs, 1200);
 
-    g_mock.currentMillis = 3999;
+    g_mock.currentMillis = 4000;
     ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
 
-    g_mock.currentMillis = 4000;
+    g_mock.currentMillis = 4001;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
 
-    // Subcase D: subsequent normal pulse restores full 3000ms period.
+    // Subcase D: subsequent normal pulse restores full 3000ms (+1 tick phase margin) period.
     g_mock.currentMillis = 5000;
     ASSERT_TRUE(unlockSafe());
     ASSERT_EQ(g_mock.timerProgrammedAtMs, 5000);
-    ASSERT_EQ(g_mock.timerPeriodMs, 3000);
-    ASSERT_EQ(g_mock.timerDueAtMs, 8000);
-    g_mock.currentMillis = 7999;
+    ASSERT_EQ(g_mock.timerPeriodMs, 3001);
+    ASSERT_EQ(g_mock.timerDueAtMs, 8001);
+    g_mock.currentMillis = 8000;
     ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
-    g_mock.currentMillis = 8000;
+    g_mock.currentMillis = 8001;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
@@ -339,7 +339,7 @@ static bool test_arm_delay_shorten_and_budget_exhausted() {
     ASSERT_EQ(g_mock.timerStopCount, 1);
     ASSERT_FALSE(g_mock.mutexHeld);
 
-    // Subcase G: within drift bound (+5ms) -> primary timer closes at t=4005 (<= 4050) without serviceLock().
+    // Subcase G: within drift bound (+5ms) -> primary timer closes at t=4006 (<= 4050) without serviceLock().
     g_mock.reset();
     initLock();
     g_mock.currentMillis = 1000;
@@ -350,12 +350,12 @@ static bool test_arm_delay_shorten_and_budget_exhausted() {
     ASSERT_EQ(g_mock.gpioWrites.back().pin, RELAY_PIN);
     ASSERT_EQ(g_mock.gpioWrites.back().value, HIGH);
     ASSERT_EQ(g_mock.gpioWrites.back().atMs, 1005);
-    ASSERT_EQ(g_mock.timerDueAtMs, 4005);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4006);
     ASSERT_TRUE(g_mock.timerDueAtMs <= 4050);
-    g_mock.currentMillis = 4004;
+    g_mock.currentMillis = 4005;
     ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
-    g_mock.currentMillis = 4005;
+    g_mock.currentMillis = 4006;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
@@ -600,18 +600,23 @@ static bool test_null_timer_locksafe_safe() {
     return true;
 }
 
-// ===== TEST 18: Early one-shot callback (tick phase), stale separation & deferred Tmr Svc apply =====
+// ===== TEST 18: Early-tick phase compensation, stale boundary table & deferred Tmr Svc apply =====
 static bool test_early_oneshot_callback_tick_phase_and_stale_separation() {
-    // Subcase A (REVIEW-04 exact counterexample): 1ms early one-shot callback at t=3999 (elapsed=2999)
-    // must NOT be dropped; primary timer alone closes to LOW without serviceLock().
+    // Subcase A: with 1ms early tick phase, programming 3001 ticks lands exactly at t=4000 (elapsed=3000);
+    // valid one-shot closes to LOW without serviceLock().
     initLock();
     g_mock.tickPhaseEarlyMs = 1;
     g_mock.currentMillis = 1000;
     ASSERT_TRUE(unlockSafe());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
-    ASSERT_EQ(g_mock.timerDueAtMs, 3999);
+    ASSERT_EQ(g_mock.timerPeriodMs, 3001);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4000);
 
     g_mock.currentMillis = 3999;
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+
+    g_mock.currentMillis = 4000;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_FALSE(g_mock.timerActive);
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
@@ -622,33 +627,37 @@ static bool test_early_oneshot_callback_tick_phase_and_stale_separation() {
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
 
-    // Subcase B: stale callback from pulse 1 must NOT cut pulse 2, while valid 1ms-early callback closes pulse 2.
-    g_mock.reset();
-    initLock();
-    g_mock.currentMillis = 0;
-    ASSERT_TRUE(unlockSafe());
-    g_mock.failTimerStop = true;
-    g_mock.currentMillis = 500;
-    lockSafe();
-    ASSERT_TRUE(g_mock.timerActive);
+    // Subcase B (REVIEW-05 boundary table): stale callback from pulse 1 MUST NOT cut pulse 2
+    // at 3000, 3997, 3998, or 3999 ms (ages 2000, 2997, 2998, 2999 ms); due at 4000 closes to LOW.
+    const uint32_t staleTimes[] = {3000U, 3997U, 3998U, 3999U};
+    for (const uint32_t staleAtMs : staleTimes) {
+        g_mock.reset();
+        initLock();
+        g_mock.currentMillis = 0;
+        ASSERT_TRUE(unlockSafe());
+        g_mock.failTimerStop = true;
+        g_mock.currentMillis = 500;
+        lockSafe();
+        ASSERT_TRUE(g_mock.timerActive);
 
-    g_mock.failTimerStop = false;
-    g_mock.tickPhaseEarlyMs = 1;
-    g_mock.currentMillis = 1000;
-    ASSERT_TRUE(unlockSafe());
-    ASSERT_EQ(g_mock.timerDueAtMs, 3999);
+        g_mock.failTimerStop = false;
+        g_mock.tickPhaseEarlyMs = 1;
+        g_mock.currentMillis = 1000;
+        ASSERT_TRUE(unlockSafe());
+        ASSERT_EQ(g_mock.timerDueAtMs, 4000);
 
-    g_mock.currentMillis = 3000; // stale deadline from pulse 1 (elapsed=2000 < 2998)
-    fireSolenoidTimerCallback();
-    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
-    ASSERT_FALSE(isSafeLocked());
+        g_mock.currentMillis = staleAtMs;
+        fireSolenoidTimerCallback();
+        ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+        ASSERT_FALSE(isSafeLocked());
 
-    g_mock.currentMillis = 3999; // valid 1ms-early callback for pulse 2
-    ASSERT_TRUE(dispatchDueSolenoidTimer());
-    ASSERT_EQ(g_mock.lastRelayValue, LOW);
-    ASSERT_TRUE(isSafeLocked());
+        g_mock.currentMillis = 4000;
+        ASSERT_TRUE(dispatchDueSolenoidTimer());
+        ASSERT_EQ(g_mock.lastRelayValue, LOW);
+        ASSERT_TRUE(isSafeLocked());
+    }
 
-    // Subcase C: separate xTimerChangePeriod queue acceptance vs Tmr Svc apply.
+    // Subcase C: separate xTimerChangePeriod queue acceptance vs Tmr Svc apply within +50ms tolerance.
     g_mock.reset();
     initLock();
     g_mock.deferTimerCommandApply = true;
@@ -661,14 +670,14 @@ static bool test_early_oneshot_callback_tick_phase_and_stale_separation() {
     g_mock.currentMillis = 1015; // simulated 15ms Tmr Svc daemon latency
     ASSERT_TRUE(applyPendingTimerCommands());
     ASSERT_EQ(g_mock.timerCommandAppliedAtMs, 1015);
-    ASSERT_EQ(g_mock.timerDueAtMs, 4015);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4016);
     ASSERT_TRUE(g_mock.timerDueAtMs <= 4050);
 
-    g_mock.currentMillis = 4014;
+    g_mock.currentMillis = 4015;
     ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
 
-    g_mock.currentMillis = 4015;
+    g_mock.currentMillis = 4016;
     ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
