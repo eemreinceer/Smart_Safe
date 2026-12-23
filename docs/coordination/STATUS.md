@@ -6,7 +6,7 @@
 
 | ID | Durum | Sorumlu ve dal | Bağımlılık, inceleme ve engel |
 |---|---|---|---|
-| SS-P0-01 | CHANGES_REQUESTED | Antigravity · bağımsız reviewer Codex | [REVIEW-02](tasks/SS-P0-01/REVIEW-02.md). Birincil timer deadline düzeltmesi ve HANDOFF-03 bekleniyor. |
+| SS-P0-01 | CHANGES_REQUESTED | Antigravity · bağımsız reviewer Codex | [REVIEW-03](tasks/SS-P0-01/REVIEW-03.md). HANDOFF-03 alındı. Deadline düzeltmesi ve HANDOFF-04 bekleniyor. |
 | SS-P0-02 | WAITING | Antigravity | [Rev 2 ortak inceleme](tasks/SS-P0-02/DECISION.md). P0-01 teknik kabulü ve tam tabana bağlı uygulama kararı bekleniyor. |
 | SS-HW-01 | BACKLOG | Proje sahibi kararı, Codex hazırlığı · dal atanmadı | Darbe ve tekrar sınırı, ölçüm ve yük izni bekleniyor. |
 | SS-P1-01…04 | BACKLOG | Atama ve branch yok | [Paketler](ARCHITECTURE.md). Ortak dosya devri, risk ve test planları bekleniyor. |
@@ -28,7 +28,7 @@ Kapanan onboarding teyitleri ve düzeltme geçmişi [897d6d5 durum kaydında](ht
 
 ## Sonraki beş görevde token gözlemi
 
-İlerleme 4/5. Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
+Gözlem tamamlandı (5/5). Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
 
 - 1/5 · SS-P0-01/02 ortak plan incelemesi ve yetki devri. Codex oturumu `01a29fbd-2966-7591-9940-a10bdd332c56`, event_msg/token_count birikimli sayaç farkı (2026-12-22T22:12:05.026Z – 2026-12-23T11:24:40.153Z). Input 2177147, bunun içinde cached input 2019922; output 3793, toplam 2180940. Son sayaçtan sonraki kapanış dahil değil. Antigravity görev devri tokenları erişilemiyor. OpenCode ürün uygulaması ayrı görev.
 
@@ -37,3 +37,5 @@ Kapanan onboarding teyitleri ve düzeltme geçmişi [897d6d5 durum kaydında](ht
 - 3/5 · SS-P0-01 uygulayıcı devri · Codex. Bu göreve ayrıştırılmış kullanım sayacı erişilemiyor.
 
 - 4/5 · SS-P0-01 REVIEW-02 · Codex. Bu göreve ayrıştırılmış token ölçümü erişilemiyor.
+
+- 5/5 · REVIEW-03 · Codex 01a29fbd-2966-7591-9940-a10bdd332c56, event_msg/token_count farkı 2026-12-23T14:00:31.097Z – 2026-12-23T14:05:35.061Z (kapanış hariç). input_tokens 433701, cached_input_tokens 428498, output_tokens 1596, total_tokens 435297. Cached input, input içinde.
