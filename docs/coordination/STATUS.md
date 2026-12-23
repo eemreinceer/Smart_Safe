@@ -28,4 +28,6 @@ Kapanan onboarding teyitleri ve düzeltme geçmişi [897d6d5 durum kaydında](ht
 
 ## Sonraki beş görevde token gözlemi
 
-Başlangıç 0/5. Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
+İlerleme 1/5. Bu politika düzeltmesinden sonra tamamlanan ilk beş ayrı SmartSafe görevini kapanışta burada birer satırla kaydet. Görev kimliği, ajan/oturum, mevcut kullanım sayacının kaynağı ve raporlama sınırı belirtilir. Göreve ayrıştırılabilen gerçek input/output ve varsa cache sayaçlarını kaydet; birikimli sayaçta aynı oturumun başlangıç ve bitiş farkını kullan. Eksik veya ayrıştırılamayan ölçümü “erişilemiyor” yaz. Yinelenen çağrıları iki kez sayma. Beşinci görevde gözlemi kapat.
+
+- 1/5 · SS-P0-01/02 ortak plan incelemesi ve yetki devri. Codex oturumu `01a29fbd-2966-7591-9940-a10bdd332c56`, event_msg/token_count birikimli sayaç farkı (2026-12-22T22:12:05.026Z – 2026-12-23T11:24:40.153Z). Input 2177147, bunun içinde cached input 2019922; output 3793, toplam 2180940. Son sayaçtan sonraki kapanış dahil değil. Antigravity görev devri tokenları erişilemiyor. OpenCode ürün uygulaması ayrı görev.
