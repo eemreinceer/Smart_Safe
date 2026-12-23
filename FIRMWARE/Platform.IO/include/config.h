@@ -97,6 +97,27 @@
 #define RFID_EVENT_MAX_AGE_MS 2000
 
 // ══════════════════════════════════════════════
+//  Kilit (Solenoid) Ayarları
+// ══════════════════════════════════════════════
+#define SOLENOID_MAX_ON_MS 3000
+
+// Kilit sensörü (varsayılan: devre dışı, sensörsüz çalışma)
+#ifndef LOCK_SENSE_PIN
+#define LOCK_SENSE_PIN -1
+#endif
+#ifndef LOCK_SENSE_ENABLED
+#define LOCK_SENSE_ENABLED 0
+#endif
+#ifndef LOCK_SENSE_ACTIVE_LOW
+#define LOCK_SENSE_ACTIVE_LOW 1
+#endif
+
+// GPIO16 / PSRAM CS# koruması: PSRAM etkinse GPIO16 sensör pini olarak KULLANILAMAZ
+#if !SIMULATION_MODE && defined(BOARD_HAS_PSRAM) && (LOCK_SENSE_PIN == 16)
+#error "GPIO16 cannot be used as LOCK_SENSE_PIN when BOARD_HAS_PSRAM is defined (PSRAM CS# conflict)"
+#endif
+
+// ══════════════════════════════════════════════
 //  Yetkili RFID Kart UID'leri
 //  OWNER = AUTHORIZED_UID_1 (derleme zamanında gömülü, silinemez).
 //  Ek yetkili kartlar web panelinden admin tarafından yönetilir;

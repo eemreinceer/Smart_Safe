@@ -1,3 +1,6 @@
+// Firmware implementation (excluded in host test)
+#ifndef SMARTSAFE_HOST_TEST_TASKS_LOCK_STEP
+
 #include "config.h"
 #include "events.h"
 #include "security_manager.h"
@@ -144,7 +147,6 @@ void taskCloud(void*)
             esp_task_wdt_reset();
         }
 
-        // Öncelik 1: Kilit, güvenlik veya öğrenme durumu değişimlerini beklemeden gönder.
         const bool lockState = isSafeLocked();
         const auto state = getState();
         const auto securityState = (state == STATE_ALARM || state == STATE_LOCKDOWN || state == STATE_OPEN_WARNING)
@@ -165,7 +167,6 @@ void taskCloud(void*)
             esp_task_wdt_reset();
         }
 
-        // Öncelik 2: Yakalanan kartı panele hemen ilet.
         char learnedUid[kCardUidMax];
         uint64_t learnedRequestId = 0;
         if (connected && firebaseIsReady() && cardsPeekLearned(learnedUid, sizeof(learnedUid), learnedRequestId) &&
@@ -176,7 +177,6 @@ void taskCloud(void*)
             esp_task_wdt_reset();
         }
 
-        // Öncelik 3: Canlı erişim logu bekliyorsa arka plan poll'larından önce taskAudit'e yol ver.
         if (securityHasPendingAudit())
         {
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(25));
@@ -197,7 +197,6 @@ void taskCloud(void*)
                 learn.requestedAtMs = learnId;
                 if (xQueueSend(eventQueue, &learn, 0) != pdTRUE)
                     Serial.println("[CLOUD] Security queue dolu; kart ogrenme reddedildi");
-                // Give the security task a chance to enter learn mode before the next REST call.
                 ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
                 esp_task_wdt_reset();
                 continue;
@@ -274,7 +273,6 @@ void taskCloud(void*)
             continue;
         }
 
-        // Admin panelindeki kart listesini periyodik senkronize et.
         if (connected && firebaseIsReady() && millis() - lastCardSyncAt >= kCardSyncMs)
         {
             if (!syncManagedCards()) Serial.println("[CLOUD] Kart listesi senkronize edilemedi");
@@ -353,11 +351,16 @@ void taskWifi(void*)
     }
 }
 
+// Forward declaration for taskSystem
+void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq);
+
 void taskSystem(void*)
 {
     esp_task_wdt_add(NULL);
     unsigned long lastReportAt = 0;
     bool otaValidated = false;
+    bool reportedLocked = isSafeLocked();
+    uint32_t reportedSeq = getLockTransitionSeq();
     while (true)
     {
         if (!otaValidated && millis() >= 10000)
@@ -374,10 +377,7 @@ void taskSystem(void*)
             xQueueSend(eventQueue, &expEv, 0);
         }
 
-        const bool wasLocked = isSafeLocked();
-        serviceLock();
-        if (!otaIsModeActive() && isSafeLocked() != wasLocked)
-            notifyCloudUrgent();
+        taskSystemServiceLockStep(reportedLocked, reportedSeq);
 
         if (millis() - lastReportAt >= 5000)
         {
@@ -395,6 +395,21 @@ void taskSystem(void*)
         esp_task_wdt_reset();
     }
 }
+
+void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq)
+{
+    serviceLock();
+    const bool locked = isSafeLocked();
+    const uint32_t seq = getLockTransitionSeq();
+    if (seq != reportedSeq || locked != reportedLocked)
+    {
+        reportedLocked = locked;
+        reportedSeq = seq;
+        if (!otaIsModeActive())
+            notifyCloudUrgent();
+    }
+}
+
 } // namespace
 
 void notifyCloudUrgent()
@@ -421,3 +436,27 @@ void startRuntimeTasks()
         esp_restart();
     }
 }
+
+#else // SMARTSAFE_HOST_TEST_TASKS_LOCK_STEP
+
+#include "config.h"
+#include "lock.h"
+
+bool otaIsModeActive();
+void notifyCloudUrgent();
+
+void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq)
+{
+    serviceLock();
+    const bool locked = isSafeLocked();
+    const uint32_t seq = getLockTransitionSeq();
+    if (seq != reportedSeq || locked != reportedLocked)
+    {
+        reportedLocked = locked;
+        reportedSeq = seq;
+        if (!otaIsModeActive())
+            notifyCloudUrgent();
+    }
+}
+
+#endif // SMARTSAFE_HOST_TEST_TASKS_LOCK_STEP
