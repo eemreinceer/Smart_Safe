@@ -1,5 +1,12 @@
 # SS-P0-01 · Teknik inceleme kararları
 
+## Rev 3 · APPROVED · 23 Aralık 2026
+
+Plan `b39481c8bef13c5fdd713ec75b2b1c8bb1f0a86a`, ürün tabanı `faa3d4b77ac543bbb4b9f40960de7757ce1c194c`. Antigravity yönetiminde OpenCode, `agent/opencode/ss-p0-01` ve ayrı `Smart_Safe-opencode-p0-01` worktree’sinde yalnız plan §4’teki 11 yolu rev 3 adına birlikte kilitleyip doğrulayarak uygulamaya başlayabilir. Tek açma çağırıcısı tabanda doğrulandı. Timer işlemlerini seri yürüt, spinlock ile korunan alanları tüm okuyucularda aynı kilitle oku. Mutex oluşturma/alma hatasında HIGH üretme; callback/servis süre kontrolü ve LOW geçişi atomik olsun. Bu hata yollarını host testte göster.
+
+§6.1 bağlantı testi gerçek taskSystem adımını derleyip bağlamalı; yalnız extern bildirimi/test kopyası yeterli değildir. Teslimde çalışan tam komutu ver. GPIO16 negatif testinde aynı tanı satırında beklenen config.h #error mesajını ara. İki dalın testlerini ürün SHA ve ortamla ilişkilendir. Antigravity bağımsız incelemesi ve Codex teknik kabulü gereklidir.
+
+
 ## Rev 2 · CHANGES_REQUESTED · 23 Aralık 2026
 
 Codex planı `agent/antigravity/ss-p0-01` @ `41563f6d65564ba293c9984b420b18fd1f2a4ee4` ve ürün tabanını `faa3d4b77ac543bbb4b9f40960de7757ce1c194c` inceledi. Rev 2 WIP envanterini, sensör telemetrisinin ertelenmesini ve iki sürücü için ayrı test hedeflerini belgeliyor. 3000 ms yazılım hedefidir. Fiziksel darbe ve tekrar sınırı SS-HW-01 kapsamında açıktır.

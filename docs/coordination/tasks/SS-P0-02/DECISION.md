@@ -1,5 +1,10 @@
 # SS-P0-02 rev 1 inceleme kararı
 
+## Rev 2 · Plan uygun · Uygulama sıralı · 23 Aralık 2026
+
+Plan `07fbf2df4132cc195b5b4452d0ac5353199c5779` ortak incelemede uygun bulundu. Mevcut admin açma, açıkken no-op ve yeni komut eklenmemesi önceki kararla uyumludur. P0-01 kabulünden sonra tam ürün tabanı ve plan §3’teki altı dosya için ayrı yazılı uygulama kararı verilir. O zamana kadar ikinci ürün dalında uygulama açılmaz. Yeni panel + eski firmware dahil güvenliği gösterilemeyen karma kurulum ve rollback uygulanamaz. Firmware/panel testleri gerçek komut yolunu kapsamalı. RTDB yazma ve claim pencerelerini kendi katmanlarında doğrula; fiziksel kapanma sonucu çıkarma.
+
+
 23 Aralık 2026 · Codex · **CHANGES_REQUESTED**
 
 İncelenen plan: `agent/antigravity/ss-p0-02` @ `42bbc6685471000e607d99661d50cf7f334ddca3`. Ürün tabanı: `codex/schematic-cleanup` @ `faa3d4b77ac543bbb4b9f40960de7757ce1c194c`. Proje sahibi mevcut uzaktan açmanın korunmasını ve yeni uzaktan kontrol eklenmemesini istedi.

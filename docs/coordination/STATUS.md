@@ -1,13 +1,13 @@
 # SmartSafe koordinasyon durumu · COORD-5
 
-**23 Aralık 2026** · Proje sahibi → Codex → Antigravity → `opencode`. [Protokol](PROTOCOL.md) ve [inceleme tabanı](BASELINE.md) geçerlidir. Ürün uygulaması, merge, main push ve canlı işlem onayı yoktur.
+**23 Aralık 2026** · Proje sahibi → Codex → Antigravity → `opencode`. [Protokol](PROTOCOL.md) ve [inceleme tabanı](BASELINE.md) geçerlidir. Ürün uygulama kapsamı görev kararındadır. Merge, main push ve canlı işlem onayı yoktur.
 
 ## Görev takibi
 
 | ID | Durum | Sorumlu ve dal | Bağımlılık, inceleme ve engel |
 |---|---|---|---|
-| SS-P0-01 | CHANGES_REQUESTED | Antigravity · `agent/antigravity/ss-p0-01` | [Rev 2 inceleme kararı](tasks/SS-P0-01/DECISION.md). Test matrisi teslim edildi. Antigravity rev 3 plan SHA’sını sunacak. |
-| SS-P0-02 | CHANGES_REQUESTED | Antigravity · `agent/antigravity/ss-p0-02` | [Rev 1 kararı](tasks/SS-P0-02/DECISION.md). Mevcut admin açma korunacak. Yeni uzaktan kontrol kapsam dışında. |
+| SS-P0-01 | APPROVED | OpenCode · Antigravity yönetiminde | [Rev 3 uygulama kararı](tasks/SS-P0-01/DECISION.md). İzole taban ve 11 dosyanın kilit kontrolü sonrası başla. |
+| SS-P0-02 | WAITING | Antigravity | [Rev 2 ortak inceleme](tasks/SS-P0-02/DECISION.md). P0-01 teknik kabulü ve tam tabana bağlı uygulama kararı bekleniyor. |
 | SS-HW-01 | BACKLOG | Proje sahibi kararı, Codex hazırlığı · dal atanmadı | Darbe ve tekrar sınırı, ölçüm ve yük izni bekleniyor. |
 | SS-P1-01…04 | BACKLOG | Atama ve branch yok | [Paketler](ARCHITECTURE.md). Ortak dosya devri, risk ve test planları bekleniyor. |
 
