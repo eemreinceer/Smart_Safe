@@ -14,7 +14,6 @@ static uint32_t s_energizedAtMs = 0;
 static portMUX_TYPE s_lockMux = portMUX_INITIALIZER_UNLOCKED;
 static bool s_timerCreated = false;
 static bool s_timerArmed = false;
-static uint32_t s_timerDeadlineMs = 0;
 
 void initLock()
 {
@@ -27,7 +26,6 @@ void initLock()
     s_energizedAtMs = 0;
     s_timerCreated = false;
     s_timerArmed = false;
-    s_timerDeadlineMs = 0;
     portEXIT_CRITICAL(&s_lockMux);
 }
 
@@ -50,7 +48,6 @@ bool unlockSafe()
         s_timerCreated = true;
     }
     s_timerArmed = true;
-    s_timerDeadlineMs = armStartMs + SOLENOID_MAX_ON_MS;
     portEXIT_CRITICAL(&s_lockMux);
 
     // --- FAZ 3: Spinlock altında commit/iptal ---

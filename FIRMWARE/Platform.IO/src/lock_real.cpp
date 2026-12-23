@@ -45,6 +45,9 @@ void initLock()
     s_energizedAtMs = 0;
     portEXIT_CRITICAL(&s_lockMux);
 
+    s_timerOpMutex = NULL;
+    s_solenoidTimer = NULL;
+
     s_timerOpMutex = xSemaphoreCreateMutex();
     if (s_timerOpMutex == NULL) {
         // Fail-closed: mutex oluşturulamazsa kilitli kal
@@ -52,12 +55,8 @@ void initLock()
     }
 
     s_solenoidTimer = xTimerCreate("solenoidTimer", pdMS_TO_TICKS(SOLENOID_MAX_ON_MS), pdFALSE, NULL, solenoidTimerCallback);
-    if (s_solenoidTimer == NULL) {
-        // Timer oluşturulamazsa fail-closed davranış için mutex bırakılır, kilitli kalır
-        vSemaphoreDelete(s_timerOpMutex);
-        s_timerOpMutex = NULL;
-        return;
-    }
+    // Timer oluşturulamazsa mutex tutulur; unlockSafe() Faz 2 tekrar deneyip başarısızsa fail-closed döner,
+    // lockSafe() s_solenoidTimer != NULL korumasıyla güvenli çalışır.
 }
 
 bool unlockSafe()
@@ -84,7 +83,7 @@ bool unlockSafe()
         return false;
     }
 
-    if (xSemaphoreTake(s_timerOpMutex, portMAX_DELAY) != pdTRUE) {
+    if (xSemaphoreTake(s_timerOpMutex, pdMS_TO_TICKS(5)) != pdTRUE) {
         portENTER_CRITICAL(&s_lockMux);
         s_arming = false;
         digitalWrite(RELAY_PIN, LOW);
@@ -94,22 +93,16 @@ bool unlockSafe()
     }
 
     if (s_solenoidTimer == NULL) {
-        xSemaphoreGive(s_timerOpMutex);
-        portENTER_CRITICAL(&s_lockMux);
-        s_arming = false;
-        digitalWrite(RELAY_PIN, LOW);
-        s_isLocked = true;
-        portEXIT_CRITICAL(&s_lockMux);
-        return false;
+        s_solenoidTimer = xTimerCreate("solenoidTimer", pdMS_TO_TICKS(SOLENOID_MAX_ON_MS), pdFALSE, NULL, solenoidTimerCallback);
     }
 
-    if (xTimerReset(s_solenoidTimer, pdMS_TO_TICKS(5)) != pdPASS) {
-        xSemaphoreGive(s_timerOpMutex);
+    if (s_solenoidTimer == NULL || xTimerReset(s_solenoidTimer, pdMS_TO_TICKS(5)) != pdPASS) {
         portENTER_CRITICAL(&s_lockMux);
         s_arming = false;
         digitalWrite(RELAY_PIN, LOW);
         s_isLocked = true;
         portEXIT_CRITICAL(&s_lockMux);
+        xSemaphoreGive(s_timerOpMutex);
         return false;
     }
 
@@ -128,7 +121,7 @@ bool unlockSafe()
         s_isLocked = true;
         portEXIT_CRITICAL(&s_lockMux);
 
-        if (genMatch) {
+        if (genMatch && s_solenoidTimer != NULL) {
             xTimerStop(s_solenoidTimer, 0);
         }
         xSemaphoreGive(s_timerOpMutex);
@@ -168,11 +161,9 @@ void lockSafe()
     if (s_timerOpMutex != NULL) {
         if (xSemaphoreTake(s_timerOpMutex, 0) == pdTRUE) {
             portENTER_CRITICAL(&s_lockMux);
-            const bool genMatch = (s_pulseGen == closedGen);
-            const bool stillLocked = s_isLocked;
-            const bool notArming = !s_arming;
+            const bool shouldStop = (s_pulseGen == closedGen && s_isLocked && !s_arming);
             portEXIT_CRITICAL(&s_lockMux);
-            if (genMatch && stillLocked && notArming) {
+            if (shouldStop && s_solenoidTimer != NULL) {
                 xTimerStop(s_solenoidTimer, 0);
             }
             xSemaphoreGive(s_timerOpMutex);

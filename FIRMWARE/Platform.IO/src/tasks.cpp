@@ -21,6 +21,8 @@
 #include "esp_task_wdt.h"
 #include "esp_ota_ops.h"
 
+void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq);
+
 namespace
 {
 static TaskHandle_t s_cloudTaskHandle = NULL;
@@ -351,9 +353,6 @@ void taskWifi(void*)
     }
 }
 
-// Forward declaration for taskSystem
-void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq);
-
 void taskSystem(void*)
 {
     esp_task_wdt_add(NULL);
@@ -396,20 +395,6 @@ void taskSystem(void*)
     }
 }
 
-void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq)
-{
-    serviceLock();
-    const bool locked = isSafeLocked();
-    const uint32_t seq = getLockTransitionSeq();
-    if (seq != reportedSeq || locked != reportedLocked)
-    {
-        reportedLocked = locked;
-        reportedSeq = seq;
-        if (!otaIsModeActive())
-            notifyCloudUrgent();
-    }
-}
-
 } // namespace
 
 void notifyCloudUrgent()
@@ -445,6 +430,8 @@ void startRuntimeTasks()
 bool otaIsModeActive();
 void notifyCloudUrgent();
 
+#endif // SMARTSAFE_HOST_TEST_TASKS_LOCK_STEP
+
 void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq)
 {
     serviceLock();
@@ -458,5 +445,3 @@ void taskSystemServiceLockStep(bool& reportedLocked, uint32_t& reportedSeq)
             notifyCloudUrgent();
     }
 }
-
-#endif // SMARTSAFE_HOST_TEST_TASKS_LOCK_STEP

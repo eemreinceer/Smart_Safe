@@ -2,17 +2,22 @@
 #define MOCK_STATE_H
 
 #include <cstdint>
-#include <vector>
+#include <functional>
 #include <string>
+#include <vector>
 
 // Global mock state for host tests
 struct MockState {
     // Time simulation
     uint32_t currentMillis = 0;
-    uint32_t millisIncrement = 1;
 
     // GPIO tracking
-    struct GpioWrite { uint8_t pin; uint8_t value; uint32_t atMs; bool inSpinlock; };
+    struct GpioWrite {
+        uint8_t pin;
+        uint8_t value;
+        uint32_t atMs;
+        bool inSpinlock;
+    };
     std::vector<GpioWrite> gpioWrites;
     int lastRelayValue = -1;
 
@@ -23,48 +28,79 @@ struct MockState {
 
     // Mutex tracking
     bool mutexCreated = false;
+    bool mutexHeld = false;
     int mutexTakeCount = 0;
     int mutexGiveCount = 0;
+    int mutexTryTakeFailedCount = 0;
+    uint32_t lastMutexTakeTimeout = 0;
     bool failMutexCreate = false;
     bool failMutexTake = false;
 
     // Timer tracking
     bool timerCreated = false;
+    bool timerActive = false;
+    uint32_t timerPeriodMs = 0;
+    void* savedTimerHandle = nullptr;
+    void (*savedTimerCallback)(void*) = nullptr;
+    int timerCreateCount = 0;
     int timerResetCount = 0;
     int timerStopCount = 0;
     bool failTimerCreate = false;
     bool failTimerReset = false;
     bool failTimerStop = false;
-    bool delayedCallback = false;
-    uint32_t callbackDelayMs = 0;
+
+    // System/task tracking
+    bool otaModeActive = false;
+    int cloudNotifyCount = 0;
 
     // Event order recording
-    struct Event { const char* name; uint32_t atMs; bool inSpinlock; };
+    struct Event {
+        std::string name;
+        uint32_t atMs;
+        bool inSpinlock;
+    };
     std::vector<Event> events;
 
     // Serial output capture
     std::vector<std::string> serialOutput;
+
+    // One-shot concurrency/fault injection hooks
+    std::function<void()> onTimerResetHook;
+    std::function<void()> onTimerStopAttemptHook;
+    std::function<void()> onPortExitCriticalHook;
 
     void reset() {
         currentMillis = 0;
         gpioWrites.clear();
         lastRelayValue = -1;
         spinlockDepth = 0;
+        initDone = false;
         mutexCreated = false;
+        mutexHeld = false;
         mutexTakeCount = 0;
         mutexGiveCount = 0;
+        mutexTryTakeFailedCount = 0;
+        lastMutexTakeTimeout = 0;
         failMutexCreate = false;
         failMutexTake = false;
         timerCreated = false;
+        timerActive = false;
+        timerPeriodMs = 0;
+        savedTimerHandle = nullptr;
+        savedTimerCallback = nullptr;
+        timerCreateCount = 0;
         timerResetCount = 0;
         timerStopCount = 0;
         failTimerCreate = false;
         failTimerReset = false;
         failTimerStop = false;
-        delayedCallback = false;
-        callbackDelayMs = 0;
+        otaModeActive = false;
+        cloudNotifyCount = 0;
         events.clear();
         serialOutput.clear();
+        onTimerResetHook = nullptr;
+        onTimerStopAttemptHook = nullptr;
+        onPortExitCriticalHook = nullptr;
     }
 
     void recordEvent(const char* name, bool inSpinlock) {
@@ -73,11 +109,25 @@ struct MockState {
 
     void recordGpioWrite(uint8_t pin, uint8_t value, bool inSpinlock) {
         gpioWrites.push_back({pin, value, currentMillis, inSpinlock});
-        lastRelayValue = value;
+        if (pin == 2) {
+            lastRelayValue = value;
+            recordEvent(value == 1 ? "GPIO_HIGH" : "GPIO_LOW", inSpinlock);
+        }
+    }
+
+    int countGpioWrites(uint8_t pin, uint8_t value) const {
+        int count = 0;
+        for (const auto& w : gpioWrites) {
+            if (w.pin == pin && w.value == value) {
+                ++count;
+            }
+        }
+        return count;
     }
 
     void recordSerial(const char* msg) {
         serialOutput.push_back(msg);
+        recordEvent("SERIAL", inCriticalSection());
     }
 };
 
