@@ -8,6 +8,7 @@
 #include "freertos/timers.h"
 
 static constexpr uint32_t kMaxArmProgramDriftMs = 10U;
+static constexpr uint32_t kTimerTickPhaseMarginMs = (portTICK_PERIOD_MS > 1U) ? (portTICK_PERIOD_MS + 1U) : 2U;
 
 static bool s_isLocked = true;
 static bool s_unlockInhibited = false;
@@ -25,7 +26,7 @@ static void solenoidTimerCallback(TimerHandle_t xTimer)
     portENTER_CRITICAL(&s_lockMux);
     if (!s_isLocked) {
         const uint32_t elapsed = static_cast<uint32_t>(millis() - s_energizedAtMs);
-        if (elapsed >= SOLENOID_MAX_ON_MS) {
+        if (elapsed >= (static_cast<uint32_t>(SOLENOID_MAX_ON_MS) - kTimerTickPhaseMarginMs)) {
             digitalWrite(RELAY_PIN, LOW);
             s_isLocked = true;
             ++s_transitionSeq;

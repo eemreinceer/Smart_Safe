@@ -12,6 +12,9 @@
 #define pdPASS 1
 #define pdFAIL 0
 #define portMAX_DELAY 0xFFFFFFFFU
+#ifndef portTICK_PERIOD_MS
+#define portTICK_PERIOD_MS 1U
+#endif
 
 typedef uint32_t TickType_t;
 typedef void* SemaphoreHandle_t;
@@ -116,12 +119,19 @@ inline int xTimerChangePeriod(TimerHandle_t timer, TickType_t newPeriod, TickTyp
     if (g_mock.failTimerChangePeriod || g_mock.failTimerReset) {
         return pdFAIL;
     }
-    g_mock.timerPeriodMs = newPeriod;
-    g_mock.timerProgrammedAtMs = g_mock.currentMillis;
-    g_mock.timerDueAtMs = g_mock.currentMillis + newPeriod;
-    g_mock.timerActive = true;
+    g_mock.timerCommandEnqueuedAtMs = g_mock.currentMillis;
+    g_mock.pendingTimerPeriodMs = newPeriod;
+    g_mock.timerCommandQueued = true;
     g_mock.timerProgramCount++;
     g_mock.timerResetCount++;
+    if (!g_mock.deferTimerCommandApply) {
+        g_mock.timerCommandQueued = false;
+        g_mock.timerPeriodMs = newPeriod;
+        g_mock.timerProgrammedAtMs = g_mock.currentMillis;
+        g_mock.timerCommandAppliedAtMs = g_mock.currentMillis;
+        g_mock.timerDueAtMs = g_mock.currentMillis + newPeriod - g_mock.tickPhaseEarlyMs;
+        g_mock.timerActive = true;
+    }
     return pdPASS;
 }
 

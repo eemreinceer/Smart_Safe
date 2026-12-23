@@ -600,6 +600,81 @@ static bool test_null_timer_locksafe_safe() {
     return true;
 }
 
+// ===== TEST 18: Early one-shot callback (tick phase), stale separation & deferred Tmr Svc apply =====
+static bool test_early_oneshot_callback_tick_phase_and_stale_separation() {
+    // Subcase A (REVIEW-04 exact counterexample): 1ms early one-shot callback at t=3999 (elapsed=2999)
+    // must NOT be dropped; primary timer alone closes to LOW without serviceLock().
+    initLock();
+    g_mock.tickPhaseEarlyMs = 1;
+    g_mock.currentMillis = 1000;
+    ASSERT_TRUE(unlockSafe());
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+    ASSERT_EQ(g_mock.timerDueAtMs, 3999);
+
+    g_mock.currentMillis = 3999;
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
+    ASSERT_FALSE(g_mock.timerActive);
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+
+    g_mock.currentMillis = 4051;
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+
+    // Subcase B: stale callback from pulse 1 must NOT cut pulse 2, while valid 1ms-early callback closes pulse 2.
+    g_mock.reset();
+    initLock();
+    g_mock.currentMillis = 0;
+    ASSERT_TRUE(unlockSafe());
+    g_mock.failTimerStop = true;
+    g_mock.currentMillis = 500;
+    lockSafe();
+    ASSERT_TRUE(g_mock.timerActive);
+
+    g_mock.failTimerStop = false;
+    g_mock.tickPhaseEarlyMs = 1;
+    g_mock.currentMillis = 1000;
+    ASSERT_TRUE(unlockSafe());
+    ASSERT_EQ(g_mock.timerDueAtMs, 3999);
+
+    g_mock.currentMillis = 3000; // stale deadline from pulse 1 (elapsed=2000 < 2998)
+    fireSolenoidTimerCallback();
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+    ASSERT_FALSE(isSafeLocked());
+
+    g_mock.currentMillis = 3999; // valid 1ms-early callback for pulse 2
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+
+    // Subcase C: separate xTimerChangePeriod queue acceptance vs Tmr Svc apply.
+    g_mock.reset();
+    initLock();
+    g_mock.deferTimerCommandApply = true;
+    g_mock.currentMillis = 1000;
+    ASSERT_TRUE(unlockSafe());
+    ASSERT_TRUE(g_mock.timerCommandQueued);
+    ASSERT_EQ(g_mock.timerCommandEnqueuedAtMs, 1000);
+    ASSERT_FALSE(g_mock.timerActive);
+
+    g_mock.currentMillis = 1015; // simulated 15ms Tmr Svc daemon latency
+    ASSERT_TRUE(applyPendingTimerCommands());
+    ASSERT_EQ(g_mock.timerCommandAppliedAtMs, 1015);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4015);
+    ASSERT_TRUE(g_mock.timerDueAtMs <= 4050);
+
+    g_mock.currentMillis = 4014;
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+
+    g_mock.currentMillis = 4015;
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+    return true;
+}
+
 int main() {
     printf("=== SS-P0-01 Host Real Driver Tests ===\n");
 
@@ -620,6 +695,7 @@ int main() {
     RUN_TEST(test_mutex_create_failure);
     RUN_TEST(test_mutex_take_failure_and_bounded_timeout);
     RUN_TEST(test_null_timer_locksafe_safe);
+    RUN_TEST(test_early_oneshot_callback_tick_phase_and_stale_separation);
 
     printf("\n=== SUMMARY ===\n");
     printf("Run: %d, Passed: %d, Failed: %d\n", g_testsRun, g_testsPassed, g_testsFailed);

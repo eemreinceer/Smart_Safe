@@ -39,9 +39,15 @@ struct MockState {
     // Timer tracking
     bool timerCreated = false;
     bool timerActive = false;
+    bool deferTimerCommandApply = false;
+    bool timerCommandQueued = false;
     uint32_t timerPeriodMs = 0;
+    uint32_t pendingTimerPeriodMs = 0;
+    uint32_t timerCommandEnqueuedAtMs = 0;
+    uint32_t timerCommandAppliedAtMs = 0;
     uint32_t timerProgrammedAtMs = 0;
     uint32_t timerDueAtMs = 0;
+    uint32_t tickPhaseEarlyMs = 0;
     void* savedTimerHandle = nullptr;
     void (*savedTimerCallback)(void*) = nullptr;
     int timerCreateCount = 0;
@@ -89,9 +95,15 @@ struct MockState {
         failMutexTake = false;
         timerCreated = false;
         timerActive = false;
+        deferTimerCommandApply = false;
+        timerCommandQueued = false;
         timerPeriodMs = 0;
+        pendingTimerPeriodMs = 0;
+        timerCommandEnqueuedAtMs = 0;
+        timerCommandAppliedAtMs = 0;
         timerProgrammedAtMs = 0;
         timerDueAtMs = 0;
+        tickPhaseEarlyMs = 0;
         savedTimerHandle = nullptr;
         savedTimerCallback = nullptr;
         timerCreateCount = 0;

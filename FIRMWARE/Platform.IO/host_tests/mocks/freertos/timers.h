@@ -9,6 +9,20 @@ inline void fireSolenoidTimerCallback() {
     }
 }
 
+inline bool applyPendingTimerCommands() {
+    if (!g_mock.timerCommandQueued) {
+        return false;
+    }
+    g_mock.timerCommandQueued = false;
+    g_mock.timerPeriodMs = g_mock.pendingTimerPeriodMs;
+    g_mock.timerProgrammedAtMs = g_mock.currentMillis;
+    g_mock.timerCommandAppliedAtMs = g_mock.currentMillis;
+    g_mock.timerDueAtMs = g_mock.currentMillis + g_mock.pendingTimerPeriodMs - g_mock.tickPhaseEarlyMs;
+    g_mock.timerActive = true;
+    g_mock.recordEvent("TIMER_CMD_APPLIED", false);
+    return true;
+}
+
 inline bool dispatchDueSolenoidTimer() {
     if (!g_mock.timerActive || g_mock.savedTimerCallback == nullptr) {
         return false;
