@@ -13,6 +13,7 @@
 #define pdFAIL 0
 #define portMAX_DELAY 0xFFFFFFFFU
 
+typedef uint32_t TickType_t;
 typedef void* SemaphoreHandle_t;
 typedef void* TimerHandle_t;
 typedef void (*TimerCallbackFunction_t)(TimerHandle_t);
@@ -91,6 +92,37 @@ inline TimerHandle_t xTimerCreate(const char*, uint32_t period, uint32_t, void*,
     g_mock.savedTimerHandle = reinterpret_cast<TimerHandle_t>(0x1);
     g_mock.timerCreateCount++;
     return g_mock.savedTimerHandle;
+}
+
+inline int xTimerChangePeriod(TimerHandle_t timer, TickType_t newPeriod, TickType_t) {
+    if (g_mock.inCriticalSection()) {
+        fprintf(stderr, "ASSERTION FAILED: xTimerChangePeriod() called inside spinlock!\n");
+        abort();
+    }
+    if (timer == NULL) {
+        fprintf(stderr, "ASSERTION FAILED: xTimerChangePeriod(NULL)!\n");
+        abort();
+    }
+    if (newPeriod == 0) {
+        fprintf(stderr, "ASSERTION FAILED: xTimerChangePeriod(0)!\n");
+        abort();
+    }
+    g_mock.recordEvent("TIMER_CHANGE_PERIOD", false);
+    if (g_mock.onTimerResetHook) {
+        auto hook = std::move(g_mock.onTimerResetHook);
+        g_mock.onTimerResetHook = nullptr;
+        hook();
+    }
+    if (g_mock.failTimerChangePeriod || g_mock.failTimerReset) {
+        return pdFAIL;
+    }
+    g_mock.timerPeriodMs = newPeriod;
+    g_mock.timerProgrammedAtMs = g_mock.currentMillis;
+    g_mock.timerDueAtMs = g_mock.currentMillis + newPeriod;
+    g_mock.timerActive = true;
+    g_mock.timerProgramCount++;
+    g_mock.timerResetCount++;
+    return pdPASS;
 }
 
 inline int xTimerReset(TimerHandle_t timer, uint32_t) {

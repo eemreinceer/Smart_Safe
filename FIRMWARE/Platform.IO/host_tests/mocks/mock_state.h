@@ -40,12 +40,16 @@ struct MockState {
     bool timerCreated = false;
     bool timerActive = false;
     uint32_t timerPeriodMs = 0;
+    uint32_t timerProgrammedAtMs = 0;
+    uint32_t timerDueAtMs = 0;
     void* savedTimerHandle = nullptr;
     void (*savedTimerCallback)(void*) = nullptr;
     int timerCreateCount = 0;
+    int timerProgramCount = 0;
     int timerResetCount = 0;
     int timerStopCount = 0;
     bool failTimerCreate = false;
+    bool failTimerChangePeriod = false;
     bool failTimerReset = false;
     bool failTimerStop = false;
 
@@ -86,12 +90,16 @@ struct MockState {
         timerCreated = false;
         timerActive = false;
         timerPeriodMs = 0;
+        timerProgrammedAtMs = 0;
+        timerDueAtMs = 0;
         savedTimerHandle = nullptr;
         savedTimerCallback = nullptr;
         timerCreateCount = 0;
+        timerProgramCount = 0;
         timerResetCount = 0;
         timerStopCount = 0;
         failTimerCreate = false;
+        failTimerChangePeriod = false;
         failTimerReset = false;
         failTimerStop = false;
         otaModeActive = false;

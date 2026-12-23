@@ -96,7 +96,30 @@ bool unlockSafe()
         s_solenoidTimer = xTimerCreate("solenoidTimer", pdMS_TO_TICKS(SOLENOID_MAX_ON_MS), pdFALSE, NULL, solenoidTimerCallback);
     }
 
-    if (s_solenoidTimer == NULL || xTimerReset(s_solenoidTimer, pdMS_TO_TICKS(5)) != pdPASS) {
+    if (s_solenoidTimer == NULL) {
+        portENTER_CRITICAL(&s_lockMux);
+        s_arming = false;
+        digitalWrite(RELAY_PIN, LOW);
+        s_isLocked = true;
+        portEXIT_CRITICAL(&s_lockMux);
+        xSemaphoreGive(s_timerOpMutex);
+        return false;
+    }
+
+    const uint32_t elapsedBeforeProgram = static_cast<uint32_t>(millis() - armStartMs);
+    if (elapsedBeforeProgram >= SOLENOID_MAX_ON_MS) {
+        portENTER_CRITICAL(&s_lockMux);
+        s_arming = false;
+        digitalWrite(RELAY_PIN, LOW);
+        s_isLocked = true;
+        portEXIT_CRITICAL(&s_lockMux);
+        xSemaphoreGive(s_timerOpMutex);
+        return false;
+    }
+
+    const uint32_t remainingMs = static_cast<uint32_t>(SOLENOID_MAX_ON_MS) - elapsedBeforeProgram;
+    const TickType_t remainingTicks = pdMS_TO_TICKS(remainingMs);
+    if (remainingTicks == 0 || xTimerChangePeriod(s_solenoidTimer, remainingTicks, pdMS_TO_TICKS(5)) != pdPASS) {
         portENTER_CRITICAL(&s_lockMux);
         s_arming = false;
         digitalWrite(RELAY_PIN, LOW);

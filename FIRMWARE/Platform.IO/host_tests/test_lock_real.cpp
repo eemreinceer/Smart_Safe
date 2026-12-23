@@ -117,10 +117,10 @@ static bool test_timer_create_failure() {
     return true;
 }
 
-// ===== TEST 2: xTimerReset failure =====
+// ===== TEST 2: xTimerChangePeriod failure =====
 static bool test_timer_reset_failure() {
     initLock();
-    g_mock.failTimerReset = true;
+    g_mock.failTimerChangePeriod = true;
     ASSERT_FALSE(unlockSafe());
     ASSERT_EQ(g_mock.countGpioWrites(RELAY_PIN, HIGH), 0);
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
@@ -149,6 +149,9 @@ static bool test_timer_stop_failure_and_stale_callback() {
     g_mock.currentMillis = 1000;
     ASSERT_TRUE(unlockSafe());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+    ASSERT_EQ(g_mock.timerProgrammedAtMs, 1000);
+    ASSERT_EQ(g_mock.timerPeriodMs, 3000);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4000);
 
     // Fire stale timer deadline from pulse 1 (t=3000): must NOT close pulse 2.
     g_mock.currentMillis = 3000;
@@ -156,15 +159,15 @@ static bool test_timer_stop_failure_and_stale_callback() {
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
     ASSERT_FALSE(isSafeLocked());
 
-    // Just before pulse 2 deadline (t=3999): still HIGH.
+    // Just before pulse 2 deadline (t=3999): primary timer not due yet, still HIGH.
     g_mock.currentMillis = 3999;
-    fireSolenoidTimerCallback();
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
     ASSERT_FALSE(isSafeLocked());
 
-    // Pulse 2 deadline (t=4000): closes to LOW.
+    // Pulse 2 deadline (t=4000): primary timer closes to LOW without serviceLock().
     g_mock.currentMillis = 4000;
-    fireSolenoidTimerCallback();
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
     return true;
@@ -238,30 +241,62 @@ static bool test_arm_cancel_by_locksafe_and_inhibit() {
     return true;
 }
 
-// ===== TEST 6: Arm delay (+200ms shortens to 2800ms; +3000ms budgetExhausted fail-closed) =====
+// ===== TEST 6: Arm delay (primary timer programmed with remaining budget; no serviceLock) =====
 static bool test_arm_delay_shorten_and_budget_exhausted() {
     initLock();
 
-    // Subcase A: +200ms arm delay shortens pulse to 2800ms without extending deadline.
+    // Subcase A: pre-program +200ms delay (Faz 1 exit -> before xTimerChangePeriod).
+    // Primary timer must be programmed at t=1200 with period=2800 so due=4000 (no serviceLock).
     g_mock.currentMillis = 1000;
-    g_mock.onTimerResetHook = []() {
+    g_mock.onPortExitCriticalHook = []() {
         g_mock.currentMillis += 200;
     };
     ASSERT_TRUE(unlockSafe());
+    ASSERT_EQ(g_mock.timerProgrammedAtMs, 1200);
+    ASSERT_EQ(g_mock.timerPeriodMs, 2800);
+    ASSERT_EQ(g_mock.timerDueAtMs, 4000);
     ASSERT_EQ(g_mock.gpioWrites.back().pin, RELAY_PIN);
     ASSERT_EQ(g_mock.gpioWrites.back().value, HIGH);
     ASSERT_EQ(g_mock.gpioWrites.back().atMs, 1200);
 
     g_mock.currentMillis = 3999;
-    ASSERT_FALSE(serviceLock());
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, HIGH);
 
     g_mock.currentMillis = 4000;
-    ASSERT_TRUE(serviceLock());
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
     ASSERT_EQ(g_mock.lastRelayValue, LOW);
     ASSERT_TRUE(isSafeLocked());
 
-    // Subcase B: +3000ms arm delay exhausts budget -> fail-closed (0ms, no HIGH).
+    // Subcase D: subsequent normal pulse restores full 3000ms period.
+    g_mock.currentMillis = 5000;
+    ASSERT_TRUE(unlockSafe());
+    ASSERT_EQ(g_mock.timerProgrammedAtMs, 5000);
+    ASSERT_EQ(g_mock.timerPeriodMs, 3000);
+    ASSERT_EQ(g_mock.timerDueAtMs, 8000);
+    g_mock.currentMillis = 7999;
+    ASSERT_FALSE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, HIGH);
+    g_mock.currentMillis = 8000;
+    ASSERT_TRUE(dispatchDueSolenoidTimer());
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+
+    // Subcase B: pre-program +3000ms delay exhausts budget before timer programming.
+    g_mock.reset();
+    initLock();
+    g_mock.currentMillis = 1000;
+    g_mock.onPortExitCriticalHook = []() {
+        g_mock.currentMillis += 3000;
+    };
+    ASSERT_FALSE(unlockSafe());
+    ASSERT_EQ(g_mock.countGpioWrites(RELAY_PIN, HIGH), 0);
+    ASSERT_EQ(g_mock.timerProgramCount, 0);
+    ASSERT_EQ(g_mock.lastRelayValue, LOW);
+    ASSERT_TRUE(isSafeLocked());
+    ASSERT_FALSE(g_mock.mutexHeld);
+
+    // Subcase C: in-program +3000ms delay exhausts budget -> Faz 3 fail-closed and stops timer.
     g_mock.reset();
     initLock();
     g_mock.currentMillis = 1000;
